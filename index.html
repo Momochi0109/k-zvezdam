@@ -1,0 +1,4248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07101f">
+  <meta name="description" content="Ретро-космический кликер: испытай двигатель, копи тягу и веди программу от первых ракет к современным кораблям.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="К звёздам!">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/icon-48.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <title>К звёздам! — космический кликер</title>
+
+  <style>
+    /* =========================================================
+       К ЗВЁЗДАМ! — Шаг 2: ретро-космическая эпоха 1957 года.
+       Логика игры прежняя: клик даёт тягу, улучшения её усиливают.
+       ========================================================= */
+
+    :root {
+      /* Цвета ночного неба */
+      --space: #07101f;
+      --space-deep: #040913;
+      --panel-line: rgba(244, 231, 200, 0.18);
+
+      /* Тёплые цвета старой афиши */
+      --cream: #f5e8c8;
+      --gold: #ffc857;
+      --flame: #ff6b3d;
+      --signal: #ef4434;
+      --signal-deep: #8d1b19;
+
+      /* Цвета бумажной карточки конструкторского бюро */
+      --paper: #f2e4c4;
+      --paper-edge: #d8c392;
+      --ink: #142033;
+      --ink-soft: #4f4c44;
+      --paper-muted: #5d564a;
+      --disabled-bg: #d9d1c4;
+      --disabled-text: #69645c;
+      --disabled-border: #c5bcac;
+
+      --display: Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif;
+      --body: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-width: 320px;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 20px 24px;
+      overflow-x: hidden;
+      color: var(--cream);
+      font-family: var(--body);
+      background: var(--space);
+    }
+
+    /* ===== Кнопка звука в правом верхнем углу ===== */
+    .sound-toggle {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      z-index: 20;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px 8px 12px;
+      border: 1px solid rgba(255, 200, 87, 0.38);
+      border-radius: 999px;
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+      background: rgba(8, 17, 32, 0.8);
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .sound-toggle:hover {
+      border-color: rgba(255, 200, 87, 0.75);
+      background: rgba(14, 28, 49, 0.95);
+    }
+
+    .sound-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .sound-toggle:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 3px;
+    }
+
+    .sound-toggle svg {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 19px;
+    }
+
+    .sound-toggle .sound-muted {
+      display: none;
+    }
+
+    .sound-toggle[aria-pressed="false"] {
+      color: #aeb5c2;
+      border-color: rgba(244, 231, 200, 0.25);
+    }
+
+    .sound-toggle[aria-pressed="false"] .sound-waves {
+      display: none;
+    }
+
+    .sound-toggle[aria-pressed="false"] .sound-muted {
+      display: inline;
+    }
+
+    /* ===== Кнопка достижений ===== */
+    .ach-toggle {
+      position: fixed;
+      top: 68px;
+      /* position: fixed уже даёт точку отсчёта для счётчика-кружка */
+      right: 24px;
+      z-index: 20;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px 8px 12px;
+      border: 1px solid rgba(255, 200, 87, 0.38);
+      border-radius: 999px;
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+      background: rgba(8, 17, 32, 0.8);
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .ach-toggle:hover {
+      border-color: rgba(255, 200, 87, 0.75);
+      background: rgba(14, 28, 49, 0.95);
+    }
+
+    .ach-toggle:active {
+      transform: scale(0.97);
+    }
+
+    .ach-toggle:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 3px;
+    }
+
+    .ach-toggle svg {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 19px;
+    }
+
+    .ach-toggle__count {
+      min-width: 22px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      color: #21160a;
+      background: var(--gold);
+      font-size: 0.66rem;
+      letter-spacing: 0.04em;
+    }
+
+    /* Кнопка мягко вспыхивает, когда открыто новое достижение */
+    .ach-toggle.is-flashing {
+      animation: ach-flash 0.6s ease 3;
+    }
+
+    /* Есть незабранные награды — кнопка светится спокойнее, но постоянно */
+    .ach-toggle.is-waiting {
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(255, 200, 87, 0.5);
+    }
+
+    .ach-toggle.is-waiting .ach-toggle__count {
+      animation: ach-wait 1.6s ease-in-out infinite;
+    }
+
+    @keyframes ach-wait {
+      0%, 100% { box-shadow: 0 0 0 rgba(255, 200, 87, 0); }
+      50% { box-shadow: 0 0 12px rgba(255, 200, 87, 0.95); }
+    }
+
+    @keyframes ach-flash {
+      0%, 100% { box-shadow: 0 0 0 rgba(255, 200, 87, 0); }
+      50% { box-shadow: 0 0 22px rgba(255, 200, 87, 0.85); }
+    }
+
+    /* ===== Особая звезда-пасхалка на небе ===== */
+    .secret-star {
+      position: fixed;
+      right: 6%;
+      bottom: 7%;
+      z-index: 3;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      cursor: pointer;
+    }
+
+    .secret-star__core {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff9e8 0%, #ffd873 55%, rgba(255, 200, 87, 0) 100%);
+      animation: secret-twinkle 2.6s ease-in-out infinite;
+    }
+
+    .secret-star:hover .secret-star__core,
+    .secret-star:focus-visible .secret-star__core {
+      transform: scale(1.35);
+    }
+
+    .secret-star:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 3px;
+    }
+
+    @keyframes secret-twinkle {
+      0%, 100% { opacity: 0.45; box-shadow: 0 0 6px rgba(255, 216, 115, 0.4); }
+      50% { opacity: 1; box-shadow: 0 0 20px rgba(255, 216, 115, 0.95); }
+    }
+
+    .secret-star.is-found .secret-star__core {
+      animation: none;
+      opacity: 1;
+      box-shadow: 0 0 24px rgba(255, 216, 115, 0.9);
+    }
+
+    /* ===== Окно достижений ===== */
+    .ach-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(4, 9, 18, 0.72);
+    }
+
+    .ach-modal[hidden] {
+      display: none;
+    }
+
+    .ach-modal__card {
+      width: min(100%, 560px);
+      max-height: min(78vh, 620px);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 20px 16px;
+      border: 1px solid rgba(255, 200, 87, 0.35);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(21, 37, 62, 0.98), rgba(10, 20, 37, 0.99));
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .ach-modal__head {
+      position: relative;
+      padding-right: 38px;
+    }
+
+    .ach-modal__title {
+      margin: 0;
+      color: #fff3d8;
+      font-family: var(--display);
+      font-size: 1.7rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .ach-modal__summary {
+      margin: 4px 0 0;
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .ach-modal__close {
+      position: absolute;
+      top: -4px;
+      right: -6px;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(244, 231, 200, 0.28);
+      border-radius: 50%;
+      color: var(--cream);
+      font-size: 1.1rem;
+      line-height: 1;
+      background: rgba(8, 17, 32, 0.8);
+      cursor: pointer;
+    }
+
+    .ach-modal__close:hover {
+      border-color: rgba(255, 200, 87, 0.75);
+      color: var(--gold);
+    }
+
+    .ach-modal__close:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 2px;
+    }
+
+    .ach-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 12px;
+    }
+
+    .ach-tab {
+      padding: 7px 13px;
+      border: 1px solid rgba(244, 231, 200, 0.24);
+      border-radius: 999px;
+      color: #c2cad8;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(8, 17, 32, 0.7);
+      cursor: pointer;
+    }
+
+    .ach-tab:hover {
+      border-color: rgba(255, 200, 87, 0.6);
+      color: var(--gold);
+    }
+
+    .ach-tab.is-active {
+      border-color: var(--gold);
+      color: #21160a;
+      background: var(--gold);
+    }
+
+    .ach-tab:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 2px;
+    }
+
+    .ach-list {
+      margin: 0;
+      padding: 0 4px 0 0;
+      list-style: none;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ach-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 13px;
+      border: 1px solid rgba(244, 231, 200, 0.16);
+      border-radius: 11px;
+      background: rgba(9, 19, 35, 0.72);
+    }
+
+    .ach-item__badge {
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(244, 231, 200, 0.24);
+      border-radius: 50%;
+      color: #8b93a2;
+      font-size: 0.95rem;
+      background: rgba(8, 17, 32, 0.85);
+    }
+
+    .ach-item__name {
+      margin: 0;
+      color: #dfe6f1;
+      font-size: 0.94rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .ach-item__text {
+      margin: 3px 0 0;
+      color: #a9b3c4;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    /* Открытое достижение — золотое, закрытое — серое */
+    .ach-item--open {
+      border-color: rgba(255, 200, 87, 0.45);
+      background: rgba(255, 200, 87, 0.09);
+    }
+
+    .ach-item--open .ach-item__badge {
+      border-color: rgba(255, 200, 87, 0.6);
+      color: var(--gold);
+    }
+
+    .ach-item--open .ach-item__name {
+      color: #fff3d8;
+    }
+
+    .ach-item--open .ach-item__text {
+      color: #d6dce6;
+    }
+
+    .ach-item--secret {
+      border-style: dashed;
+    }
+
+    /* Кнопка «Забрать награду» у открытого, но ещё не забранного достижения */
+    .ach-item__claim {
+      margin-top: 8px;
+      padding: 7px 13px;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      color: #21160a;
+      font-family: inherit;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--gold);
+      cursor: pointer;
+    }
+
+    .ach-item__claim:hover {
+      filter: brightness(1.08);
+    }
+
+    .ach-item__claim:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 2px;
+    }
+
+    .ach-item__reward {
+      margin: 5px 0 0;
+      color: var(--gold);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .ach-item__reward--waiting {
+      color: #ffd873;
+    }
+
+    .ach-empty {
+      padding: 14px 4px;
+      color: #a9b3c4;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    /* ===== Низ окна достижений: сброс прогресса ===== */
+    .ach-modal__foot {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(244, 231, 200, 0.16);
+    }
+
+    .ach-reset {
+      padding: 7px 14px;
+      border: 1px solid rgba(239, 68, 52, 0.5);
+      border-radius: 999px;
+      color: #f0a79c;
+      font-family: inherit;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(64, 18, 14, 0.35);
+      cursor: pointer;
+    }
+
+    .ach-reset:hover {
+      border-color: var(--signal);
+      color: #ffd9d2;
+      background: rgba(96, 24, 18, 0.55);
+    }
+
+    .ach-reset:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 2px;
+    }
+
+    /* Подтверждение сброса прямо в окне достижений */
+    .ach-reset-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .ach-reset-box__text {
+      flex: 1 1 190px;
+      margin: 0;
+      color: #ffd9d2;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .ach-reset--confirm {
+      border-color: var(--signal);
+      color: #fff;
+      background: #a8332a;
+    }
+
+    .ach-reset--cancel {
+      border-color: rgba(244, 231, 200, 0.3);
+      color: #c2cad8;
+      background: rgba(8, 17, 32, 0.7);
+    }
+
+    /* ===== Плашки временных эффектов под счётчиком тяги ===== */
+    .effects {
+      position: relative;
+      z-index: 2;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .effects.is-active {
+      display: flex;
+    }
+
+    .effect-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px 6px 12px;
+      border: 1px solid rgba(255, 200, 87, 0.45);
+      border-radius: 999px;
+      color: #ffd98a;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      white-space: nowrap;
+      background: rgba(255, 200, 87, 0.12);
+    }
+
+    .effect-chip__time {
+      padding-left: 7px;
+      border-left: 1px solid rgba(255, 200, 87, 0.35);
+      color: #fff3d8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Неудачное событие — красноватая плашка */
+    .effect-chip--bad {
+      border-color: rgba(239, 68, 52, 0.5);
+      color: #ffb3a6;
+      background: rgba(239, 68, 52, 0.14);
+    }
+
+    .effect-chip--bad .effect-chip__time {
+      border-left-color: rgba(239, 68, 52, 0.4);
+    }
+
+    @keyframes chip-in {
+      from { opacity: 0; transform: translateY(-6px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .effect-chip.is-new {
+      animation: chip-in 0.32s ease-out;
+    }
+
+    /* Кнопка пуска светится, когда событие усиливает тягу, и тускнеет при помехах */
+    .thrust-button--boost {
+      box-shadow:
+        0 14px 0 #681818,
+        0 0 0 6px #172942,
+        0 0 0 8px rgba(255, 200, 87, 0.34),
+        0 0 42px rgba(255, 208, 110, 0.65),
+        0 30px 55px rgba(255, 107, 61, 0.27),
+        inset 0 4px 0 rgba(255, 244, 211, 0.28),
+        inset 0 -10px 18px rgba(100, 13, 18, 0.32);
+    }
+
+    .thrust-button--drain {
+      filter: saturate(0.62) brightness(0.9);
+    }
+
+    /* ===== Всплывающее сообщение о событии ===== */
+    .event-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      z-index: 30;
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      width: min(calc(100vw - 32px), 440px);
+      padding: 15px 15px 15px 16px;
+      border: 1px solid rgba(255, 200, 87, 0.35);
+      border-left: 4px solid var(--gold);
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(21, 37, 62, 0.98), rgba(10, 20, 37, 0.99));
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      visibility: hidden;
+      transform: translate(-50%, 18px);
+      transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s;
+    }
+
+    .event-toast.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+
+    .event-toast--bad {
+      border-left-color: var(--signal);
+    }
+
+    /* Плашка о новом достижении — золотая, с тёплым свечением */
+    .event-toast--achievement {
+      border-color: rgba(255, 200, 87, 0.6);
+      border-left-color: var(--gold);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 200, 87, 0.22);
+    }
+
+    .event-toast__badge {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 200, 87, 0.4);
+      border-radius: 50%;
+      color: var(--gold);
+      background: rgba(255, 200, 87, 0.13);
+    }
+
+    .event-toast--bad .event-toast__badge {
+      border-color: rgba(239, 68, 52, 0.45);
+      color: #ff9c8c;
+      background: rgba(239, 68, 52, 0.15);
+    }
+
+    .event-toast__badge svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .event-toast__body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .event-toast__kicker {
+      margin: 0 0 3px;
+      color: var(--gold);
+      font-size: 0.63rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .event-toast--bad .event-toast__kicker {
+      color: #ff9c8c;
+    }
+
+    .event-toast__title {
+      margin: 0 0 4px;
+      color: var(--cream);
+      font-size: 1.06rem;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .event-toast__text {
+      margin: 0;
+      color: #c2cad8;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .event-toast__close {
+      width: 30px;
+      height: 30px;
+      flex: 0 0 30px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgba(244, 231, 200, 0.22);
+      border-radius: 8px;
+      color: #c2cad8;
+      font-family: inherit;
+      font-size: 1.05rem;
+      line-height: 1;
+      background: transparent;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .event-toast__close:hover {
+      color: var(--cream);
+      border-color: rgba(244, 231, 200, 0.5);
+    }
+
+    .event-toast__close:focus-visible {
+      outline: 3px solid #fff1d6;
+      outline-offset: 2px;
+    }
+
+    /* ===== Небо на заднем плане ===== */
+    .sky {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 75% 55% at 52% -12%, rgba(46, 95, 153, 0.42) 0%, rgba(46, 95, 153, 0) 70%),
+        radial-gradient(ellipse 55% 48% at 105% 92%, rgba(156, 59, 47, 0.2) 0%, transparent 70%),
+        linear-gradient(180deg, #081325 0%, #050b17 100%);
+    }
+
+    /* Звёзды нарисованы градиентами — без картинок из интернета */
+    .sky__stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 23px 41px, #fff7e3 0 1.4px, transparent 1.9px),
+        radial-gradient(circle at 112px 25px, rgba(255, 245, 220, 0.72) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 196px 78px, rgba(196, 222, 255, 0.8) 0 1.2px, transparent 1.7px),
+        radial-gradient(circle at 257px 148px, rgba(255, 245, 220, 0.55) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 61px 174px, rgba(255, 221, 156, 0.75) 0 1.3px, transparent 1.8px),
+        radial-gradient(circle at 147px 229px, rgba(255, 245, 220, 0.5) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 215px 247px, rgba(255, 247, 227, 0.85) 0 1.5px, transparent 2px),
+        radial-gradient(circle at 20px 264px, rgba(196, 222, 255, 0.5) 0 1px, transparent 1.5px);
+      background-size: 280px 280px;
+    }
+
+    .sky__stars--far {
+      background-image:
+        radial-gradient(circle at 47px 83px, rgba(255, 245, 225, 0.7) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 143px 38px, rgba(255, 245, 225, 0.45) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 311px 112px, rgba(196, 222, 255, 0.65) 0 1.3px, transparent 1.8px),
+        radial-gradient(circle at 232px 201px, rgba(255, 245, 225, 0.55) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 76px 298px, rgba(255, 221, 156, 0.6) 0 1.1px, transparent 1.6px),
+        radial-gradient(circle at 344px 330px, rgba(255, 245, 225, 0.65) 0 1.2px, transparent 1.7px),
+        radial-gradient(circle at 182px 348px, rgba(196, 222, 255, 0.45) 0 1px, transparent 1.5px);
+      background-size: 367px 367px;
+      opacity: 0.85;
+    }
+
+    .sky__stars--near {
+      background-image:
+        radial-gradient(circle at 71px 57px, #fff2cd 0 1.8px, transparent 2.4px),
+        radial-gradient(circle at 286px 171px, rgba(255, 244, 216, 0.9) 0 1.5px, transparent 2.1px),
+        radial-gradient(circle at 182px 329px, rgba(190, 222, 255, 0.9) 0 1.6px, transparent 2.2px),
+        radial-gradient(circle at 388px 390px, rgba(255, 214, 140, 0.85) 0 1.3px, transparent 1.9px);
+      background-size: 433px 433px;
+      animation: twinkle 4.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+
+    /* Тонкие орбиты, как на старых схемах полётов */
+    .sky__orbit {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .sky__orbit--one {
+      top: -490px;
+      right: -180px;
+      width: 820px;
+      height: 820px;
+      border: 1px solid rgba(244, 231, 200, 0.11);
+    }
+
+    .sky__orbit--one::after {
+      content: "";
+      position: absolute;
+      left: 38px;
+      bottom: 150px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      animation: beacon 3.5s ease-in-out infinite;
+    }
+
+    .sky__orbit--two {
+      top: -330px;
+      right: -70px;
+      width: 520px;
+      height: 520px;
+      border: 1px dashed rgba(255, 200, 87, 0.13);
+    }
+
+    @keyframes beacon {
+      0%, 100% { opacity: 0.6; box-shadow: 0 0 8px rgba(255, 200, 87, 0.4); }
+      50% { opacity: 1; box-shadow: 0 0 22px rgba(255, 200, 87, 0.95); }
+    }
+
+    /* ===== Кометы, пролетающие через небо ===== */
+    .sky__comet {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 128px;
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(270deg, rgba(255, 244, 216, 0) 0%, rgba(190, 222, 255, 0.45) 58%, #fff6e2 100%);
+      filter: drop-shadow(0 0 7px rgba(200, 226, 255, 0.75));
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Голова кометы — яркая точка на конце хвоста */
+    .sky__comet::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: -2.5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff8e6;
+      box-shadow: 0 0 13px 4px rgba(255, 244, 216, 0.8);
+    }
+
+    .sky__comet--one {
+      animation: comet-top 17s linear infinite;
+    }
+
+    .sky__comet--two {
+      animation: comet-bottom 26s linear infinite;
+      animation-delay: 12s;
+    }
+
+    /* Первая комета прочерчивает верхнюю часть неба — ту, что видна над панелями */
+    @keyframes comet-top {
+      0% { opacity: 0; transform: translate3d(88vw, -8vh, 0) rotate(135deg); }
+      5% { opacity: 1; }
+      18% { opacity: 1; }
+      27% { opacity: 0; transform: translate3d(4vw, 30vh, 0) rotate(135deg); }
+      100% { opacity: 0; transform: translate3d(4vw, 30vh, 0) rotate(135deg); }
+    }
+
+    /* Вторая летит ниже и медленнее, чтобы кометы не появлялись одновременно */
+    @keyframes comet-bottom {
+      0% { opacity: 0; transform: translate3d(74vw, 62vh, 0) rotate(150deg) scale(0.78); }
+      6% { opacity: 0.9; }
+      20% { opacity: 0.9; }
+      29% { opacity: 0; transform: translate3d(-6vw, 97vh, 0) rotate(150deg) scale(0.78); }
+      100% { opacity: 0; transform: translate3d(-6vw, 97vh, 0) rotate(150deg) scale(0.78); }
+    }
+
+    /* ===== Созвездия, сменяющие друг друга ===== */
+    .sky__constellation {
+      position: absolute;
+      width: 186px;
+      height: 132px;
+      pointer-events: none;
+      opacity: 0;
+      animation: constellation-cycle 54s linear infinite;
+    }
+
+    .sky__constellation--one {
+      top: 3%;
+      left: 2%;
+    }
+
+    .sky__constellation--two {
+      bottom: 4%;
+      left: 5%;
+      width: 164px;
+      animation-delay: 18s;
+    }
+
+    .sky__constellation--three {
+      top: 5%;
+      right: 3%;
+      width: 172px;
+      animation-delay: 36s;
+    }
+
+    .sky__constellation svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .sky__constellation line {
+      stroke: rgba(176, 208, 245, 0.45);
+      stroke-width: 1;
+    }
+
+    .sky__constellation circle {
+      fill: #fff4d9;
+    }
+
+    .sky__constellation text {
+      fill: rgba(200, 218, 245, 0.5);
+      font-family: var(--body);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    @keyframes constellation-cycle {
+      0% { opacity: 0; }
+      6% { opacity: 0.9; }
+      27% { opacity: 0.9; }
+      33% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+
+    .game {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 1120px);
+    }
+
+    /* ===== Заголовок-афиша ===== */
+    .hero {
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .era {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 11px;
+      padding: 7px 4px 6px;
+      border-top: 1px solid rgba(255, 200, 87, 0.32);
+      border-bottom: 1px solid rgba(255, 200, 87, 0.32);
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      line-height: 1.35;
+      text-transform: uppercase;
+    }
+
+    .era__star {
+      color: var(--flame);
+      font-size: 0.78rem;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--cream);
+      font-family: var(--display);
+      font-size: clamp(3rem, 12vw, 5.4rem);
+      font-weight: 400;
+      line-height: 0.92;
+      letter-spacing: 0.015em;
+      text-transform: uppercase;
+      text-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .title-mark {
+      color: var(--flame);
+      text-shadow: 0 4px 0 rgba(84, 21, 17, 0.7);
+    }
+
+    .subtitle {
+      max-width: 670px;
+      margin: 12px auto 0;
+      color: #c2cad8;
+      font-size: 1rem;
+      line-height: 1.55;
+      text-wrap: balance;
+    }
+
+    /* ===== Две колонки: пульт и конструкторское бюро ===== */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(300px, 0.92fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    /* ===== Пульт с большой кнопкой ===== */
+    .launch-panel {
+      position: relative;
+      overflow: hidden;
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 30px 24px 38px;
+      border: 1px solid var(--panel-line);
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 50% 66%, rgba(255, 107, 61, 0.19) 0%, rgba(255, 107, 61, 0) 39%),
+        linear-gradient(155deg, rgba(18, 38, 64, 0.95) 0%, rgba(9, 21, 39, 0.97) 60%, rgba(8, 17, 32, 0.98) 100%);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Золотые уголки, как на приборах и старых чертежах */
+    .launch-panel::before,
+    .launch-panel::after {
+      content: "";
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      pointer-events: none;
+    }
+
+    .launch-panel::before {
+      top: 13px;
+      left: 13px;
+      border-top: 2px solid rgba(255, 200, 87, 0.55);
+      border-left: 2px solid rgba(255, 200, 87, 0.55);
+    }
+
+    .launch-panel::after {
+      right: 13px;
+      bottom: 13px;
+      border-right: 2px solid rgba(255, 200, 87, 0.55);
+      border-bottom: 2px solid rgba(255, 200, 87, 0.55);
+    }
+
+    .score {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .score-label {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--gold);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    #thrust {
+      display: inline-block;
+      color: #fff3d8;
+      font-family: var(--display);
+      font-size: clamp(3.4rem, 9vw, 4.9rem);
+      font-weight: 400;
+      line-height: 0.95;
+      letter-spacing: 0.015em;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      text-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    /* ===== Сцена пуска: большая ракета и кнопка рядом ===== */
+    .launch-stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2vw, 30px);
+      width: 100%;
+    }
+
+    /* Корпус ракеты. Когда появятся следующие эпохи, здесь будет
+       подменяться рисунок: data-era="1" — советские ракеты 1957 года. */
+    .rocket {
+      position: relative;
+      flex: 0 0 auto;
+      width: clamp(104px, 16vw, 160px);
+      filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.42));
+    }
+
+    .rocket svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* Ракета не стоит на месте: чуть покачивается на стартовом столе */
+    .rocket__body {
+      transform-origin: 50% 100%;
+      animation: rocket-idle 5.6s ease-in-out infinite;
+    }
+
+    @keyframes rocket-idle {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(-0.6deg); }
+    }
+
+    /* Пламя двигателя постоянно мерцает */
+    .rocket__flame {
+      transform-origin: 50% 0%;
+      animation: flame-flicker 0.3s steps(2, end) infinite alternate;
+    }
+
+    @keyframes flame-flicker {
+      from { transform: scaleY(0.84) scaleX(0.95); opacity: 0.86; }
+      to { transform: scaleY(1.12) scaleX(1.05); opacity: 1; }
+    }
+
+    /* Маячок на носу ракеты мигает */
+    .rocket__beacon {
+      animation: rocket-beacon 2.4s ease-in-out infinite;
+    }
+
+    @keyframes rocket-beacon {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    /* ===== Пуск: ракета приподнимается, пламя выстреливает ===== */
+    .rocket.is-firing .rocket__body {
+      animation: rocket-lift 0.48s cubic-bezier(0.22, 0.8, 0.3, 1);
+    }
+
+    @keyframes rocket-lift {
+      0% { transform: translateY(0) rotate(0deg); }
+      26% { transform: translateY(-17px) rotate(-1.8deg); }
+      62% { transform: translateY(-6px) rotate(0.6deg); }
+      100% { transform: translateY(0) rotate(0deg); }
+    }
+
+    .rocket.is-firing .rocket__flame {
+      animation: flame-burst 0.48s ease-out;
+    }
+
+    @keyframes flame-burst {
+      0% { transform: scaleY(1) scaleX(1); }
+      20% { transform: scaleY(2.1) scaleX(1.28); }
+      100% { transform: scaleY(1) scaleX(1); }
+    }
+
+    /* ===== Искры топлива, вылетающие из сопла ===== */
+    .spark {
+      position: absolute;
+      left: 50%;
+      bottom: 13%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, #fff6df 0%, #ffc857 45%, rgba(255, 107, 61, 0) 74%);
+      animation: spark-fly 0.74s ease-out forwards;
+    }
+
+    .spark--crit {
+      width: 7px;
+      height: 7px;
+      background: radial-gradient(circle, #ffffff 0%, #ffd76a 42%, rgba(255, 107, 61, 0) 76%);
+    }
+
+    @keyframes spark-fly {
+      0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      100% { opacity: 0; transform: translate3d(var(--spark-x, 0px), var(--spark-y, 60px), 0) scale(0.3); }
+    }
+
+    /* Орбитальные кольца вокруг кнопки */
+    .launch-zone {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+
+    .launch-zone::before,
+    .launch-zone::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .launch-zone::before {
+      width: 288px;
+      height: 288px;
+      border: 1px solid rgba(244, 231, 200, 0.17);
+    }
+
+    .launch-zone::after {
+      width: 344px;
+      height: 344px;
+      border: 1px dashed rgba(255, 200, 87, 0.16);
+    }
+
+    /* ===== Надпись о критическом пуске ===== */
+    .crit-float {
+      position: absolute;
+      left: 50%;
+      top: 34%;
+      z-index: 4;
+      color: #fff0c4;
+      font-family: var(--display);
+      font-size: clamp(1.4rem, 3.6vw, 2rem);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow: 0 3px 0 rgba(90, 15, 15, 0.45), 0 0 24px rgba(255, 200, 87, 0.8);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .crit-float.is-visible {
+      animation: crit-rise 0.92s ease-out;
+    }
+
+    @keyframes crit-rise {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.78); }
+      20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+      68% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -30px) scale(0.96); }
+    }
+
+    /* Счётчик тяги подпрыгивает от каждого пуска */
+    #thrust.is-bumped {
+      animation: thrust-pop 0.26s ease-out;
+    }
+
+    @keyframes thrust-pop {
+      0% { transform: scale(1); }
+      38% { transform: scale(1.085); }
+      100% { transform: scale(1); }
+    }
+
+    /* ===== Строка с показателями крита под счётчиком ===== */
+    .crit-info {
+      position: relative;
+      z-index: 2;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 10px;
+      margin: -8px 0 0;
+      color: #c2cad8;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .crit-info.is-active {
+      display: flex;
+    }
+
+    .crit-info b {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Главная кнопка — красная эмалированная кнопка пуска */
+    .thrust-button {
+      position: relative;
+      z-index: 1;
+      width: clamp(190px, 22vw, 230px);
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 3px solid rgba(255, 226, 174, 0.55);
+      border-radius: 50%;
+      color: #fff3d6;
+      font-family: var(--body);
+      background: radial-gradient(circle at 34% 26%, #ff995c 0%, #f2543b 40%, #d63027 70%, #a61c1c 100%);
+      box-shadow:
+        0 14px 0 #681818,
+        0 0 0 6px #172942,
+        0 0 0 8px rgba(255, 200, 87, 0.34),
+        0 30px 55px rgba(255, 107, 61, 0.27),
+        inset 0 4px 0 rgba(255, 244, 211, 0.28),
+        inset 0 -10px 18px rgba(100, 13, 18, 0.32);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.09s ease, box-shadow 0.09s ease, filter 0.2s ease;
+    }
+
+    .thrust-button:hover {
+      filter: brightness(1.06);
+    }
+
+    /* При нажатии кнопка «утапливается» в пульт */
+    .thrust-button:active {
+      transform: translateY(8px);
+      box-shadow:
+        0 6px 0 #681818,
+        0 0 0 6px #172942,
+        0 0 0 8px rgba(255, 200, 87, 0.34),
+        0 16px 32px rgba(255, 107, 61, 0.25),
+        inset 0 4px 0 rgba(255, 244, 211, 0.22),
+        inset 0 -10px 18px rgba(100, 13, 18, 0.32);
+    }
+
+    .thrust-button:focus-visible {
+      outline: 4px solid #fff1d6;
+      outline-offset: 12px;
+    }
+
+    .rocket-glyph {
+      width: 44px;
+      height: 52px;
+      margin-bottom: 2px;
+      flex: 0 0 auto;
+      filter: drop-shadow(0 2px 0 rgba(90, 15, 15, 0.3));
+      pointer-events: none;
+    }
+
+    .rocket-glyph svg {
+      display: block;
+    }
+
+    .thrust-plus {
+      color: #fff4d7;
+      font-family: var(--display);
+      font-size: 3.15rem;
+      font-weight: 400;
+      line-height: 0.92;
+      letter-spacing: 0.015em;
+      text-shadow: 0 3px 0 rgba(104, 17, 17, 0.35);
+      pointer-events: none;
+    }
+
+    .thrust-caption {
+      margin-top: 4px;
+      color: #ffe0ad;
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    /* ===== Конструкторское бюро на листе старой бумаги ===== */
+    .shop {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      padding: 25px 26px 26px;
+      container-type: inline-size;
+      color: var(--ink);
+      border: 1px solid var(--paper-edge);
+      border-radius: 16px;
+      background:
+        linear-gradient(140deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 38%),
+        linear-gradient(180deg, #f4e8cd 0%, #eedebc 100%);
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.36), inset 0 0 0 1px rgba(255, 252, 237, 0.45);
+    }
+
+    .shop-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .shop-kicker {
+      margin: 0 0 4px;
+      color: #a93228;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .shop-title {
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--display);
+      font-size: clamp(1.5rem, 2.6vw, 1.95rem);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 0.015em;
+      text-transform: uppercase;
+    }
+
+    .stamp {
+      flex: 0 0 auto;
+      margin-top: 3px;
+      padding: 5px 8px 4px;
+      border: 2px solid #b2372c;
+      border-radius: 3px;
+      color: #a62e25;
+      font-size: 0.64rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+      transform: rotate(5deg);
+      opacity: 0.85;
+    }
+
+    .shop-hint {
+      margin: -4px 0 1px;
+      color: var(--paper-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    /* Сетка улучшений: на широком листе карточки становятся в два столбца */
+    .upgrades {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    @container (min-width: 430px) {
+      .upgrades {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .upgrade-bottom {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .buy-button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @container (min-width: 760px) {
+      .upgrade-bottom {
+        flex-direction: row;
+        align-items: center;
+      }
+
+      .buy-button {
+        width: auto;
+      }
+    }
+
+    .upgrade {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 14px 15px;
+      border: 1px solid rgba(20, 32, 51, 0.17);
+      border-radius: 10px;
+      background: rgba(255, 249, 231, 0.38);
+    }
+
+    /* Показатели улучшения: сила, цена, шанс крита */
+    .upgrade-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .upgrade-stat {
+      padding: 4px 9px;
+      border: 1px solid rgba(20, 32, 51, 0.15);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+      background: rgba(20, 32, 51, 0.05);
+    }
+
+    .upgrade-stat b {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .upgrade-head {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    /* Круглые значки, как эмалированные значки на лацкане */
+    .upgrade-icon {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #0d1728;
+      border-radius: 50%;
+      color: #ffad66;
+      background: radial-gradient(circle at 35% 25%, #26405f, #132033 75%);
+      box-shadow: 0 3px 0 rgba(20, 32, 51, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+    }
+
+    .upgrade-icon--orbit {
+      color: #a9d1f2;
+    }
+
+    .upgrade-icon--target {
+      color: #ffd08a;
+    }
+
+    .upgrade-icon--spark {
+      color: #ffe6a8;
+    }
+
+    .upgrade-title {
+      margin: 0 0 3px;
+      color: var(--ink);
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .upgrade-desc {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .upgrade-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+    }
+
+    .upgrade-effect {
+      color: var(--paper-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    /* Тёмная кнопка на бумаге: спокойнее, чем большая красная кнопка пуска */
+    .buy-button {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border: 1px solid #0c1728;
+      border-radius: 8px;
+      color: #fff3d6;
+      font-family: inherit;
+      font-size: 0.93rem;
+      font-weight: 800;
+      white-space: nowrap;
+      background: linear-gradient(180deg, #243b5b 0%, #142238 100%);
+      box-shadow: 0 4px 0 #0a1423, 0 10px 18px rgba(20, 32, 51, 0.18);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .buy-button .price {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .buy-button:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .buy-button:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0a1423, 0 5px 10px rgba(20, 32, 51, 0.16);
+    }
+
+    .buy-button:focus-visible {
+      outline: 3px solid #b33328;
+      outline-offset: 3px;
+    }
+
+    /* Кнопка покупки серая и некликабельная, пока тяги не хватает */
+    .buy-button:disabled {
+      color: var(--disabled-text);
+      border-color: var(--disabled-border);
+      background: var(--disabled-bg);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .buy-button:disabled .price {
+      color: inherit;
+    }
+
+    /* ===== Узкий экран: бюро переезжает под пульт ===== */
+    @media (max-width: 820px) {
+      body {
+        align-items: flex-start;
+        padding: 22px 16px 30px;
+      }
+
+      .hero {
+        margin-bottom: 20px;
+      }
+
+      .sound-toggle {
+        top: 12px;
+        right: 12px;
+        width: 40px;
+        height: 40px;
+        min-height: 0;
+        gap: 0;
+        padding: 0;
+      }
+
+      .sound-toggle__label {
+        display: none;
+      }
+
+      .ach-toggle {
+        top: 12px;
+        right: 62px;
+        width: 40px;
+        height: 40px;
+        min-height: 0;
+        gap: 0;
+        padding: 0;
+      }
+
+      .ach-toggle__label {
+        display: none;
+      }
+
+      .ach-toggle__count {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 18px;
+        padding: 1px 4px;
+        font-size: 0.6rem;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .launch-panel {
+        min-height: 432px;
+        padding: 28px 20px 36px;
+        gap: 20px;
+      }
+
+      .shop {
+        padding: 23px 22px 24px;
+      }
+
+      .rocket {
+        width: clamp(96px, 22vw, 128px);
+      }
+
+      .sky__constellation--one,
+      .sky__constellation--three {
+        width: 140px;
+        height: 100px;
+      }
+
+      .sky__constellation--two {
+        width: 124px;
+        height: 88px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 20px 14px 28px;
+      }
+
+      .era {
+        gap: 8px;
+        margin-bottom: 9px;
+        padding: 6px 2px 5px;
+        font-size: 0.62rem;
+        letter-spacing: 0.11em;
+      }
+
+      .era__star {
+        font-size: 0.68rem;
+      }
+
+      h1 {
+        font-size: clamp(2.9rem, 13.5vw, 6.1rem);
+      }
+
+      .subtitle {
+        margin-top: 10px;
+        padding: 0 2px;
+        font-size: 0.94rem;
+        line-height: 1.5;
+      }
+
+      .launch-panel {
+        min-height: 424px;
+        padding: 26px 16px 34px;
+        border-radius: 16px;
+        gap: 18px;
+      }
+
+      .launch-zone::before {
+        width: 208px;
+        height: 208px;
+      }
+
+      .launch-zone::after {
+        width: 252px;
+        height: 252px;
+      }
+
+      .rocket {
+        width: 104px;
+      }
+
+      .thrust-button {
+        width: 168px;
+      }
+
+      .crit-float {
+        font-size: 1.35rem;
+      }
+
+      .score-label {
+        font-size: 0.72rem;
+        letter-spacing: 0.17em;
+      }
+
+      .shop {
+        gap: 14px;
+        padding: 21px 18px 21px;
+      }
+
+      .shop-title {
+        font-size: 1.52rem;
+      }
+
+      .upgrade {
+        padding: 15px 15px 16px;
+      }
+
+      .buy-button {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .effect-chip {
+        padding: 5px 9px;
+        font-size: 0.66rem;
+      }
+
+      .event-toast {
+        bottom: 14px;
+        gap: 11px;
+        width: calc(100vw - 24px);
+        padding: 13px 12px 13px 13px;
+      }
+
+      .event-toast__badge {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+      }
+
+      .event-toast__title {
+        font-size: 1rem;
+      }
+
+      .event-toast__text {
+        font-size: 0.84rem;
+      }
+
+      .sky__constellation--one,
+      .sky__constellation--three {
+        width: 118px;
+        height: 84px;
+      }
+
+      .sky__constellation--two {
+        width: 104px;
+        height: 74px;
+      }
+    }
+
+    /* Уважаем настройку «уменьшить движение» на устройстве */
+    @media (prefers-reduced-motion: reduce) {
+      .sky__stars--near,
+      .sky__orbit--one::after,
+      .sky__comet--one,
+      .sky__comet--two,
+      .sky__constellation,
+      .rocket__body,
+      .rocket__flame,
+      .rocket__beacon {
+        animation: none;
+      }
+
+      .sky__constellation--one {
+        opacity: 0.75;
+      }
+
+      .spark,
+      #thrust.is-bumped {
+        animation: none;
+      }
+
+      .spark {
+        opacity: 0;
+      }
+
+      /* Без анимации надпись о крите просто появляется и исчезает */
+      .crit-float.is-visible {
+        animation: none;
+        opacity: 1;
+      }
+
+      .effect-chip.is-new {
+        animation: none;
+      }
+
+      .event-toast {
+        transition: none;
+      }
+
+      .thrust-button,
+      .buy-button {
+        transition: none;
+      }
+    }
+
+    /* =====================================================================
+       ВЕРТИКАЛЬНЫЙ ФОРМАТ ДЛЯ ТЕЛЕФОНА
+       Держим всё на одном экране: счётчик сверху, большая кнопка пуска
+       в середине под большой палец, бюро — сразу под пультом.
+       Учитываем «безопасные зоны» (вырез камеры, полоска жестов).
+       ===================================================================== */
+    @media (max-width: 820px) {
+      body {
+        align-items: stretch;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: calc(env(safe-area-inset-top, 0px) + 8px)
+                 calc(env(safe-area-inset-right, 0px) + 10px)
+                 calc(env(safe-area-inset-bottom, 0px) + 10px)
+                 calc(env(safe-area-inset-left, 0px) + 10px);
+      }
+
+      /* Кнопки в правом верхнем углу: крупные, под палец */
+      .sound-toggle,
+      .ach-toggle {
+        top: calc(env(safe-area-inset-top, 0px) + 8px);
+        width: 46px;
+        height: 46px;
+        min-height: 46px;
+      }
+
+      .sound-toggle {
+        right: calc(env(safe-area-inset-right, 0px) + 10px);
+      }
+
+      .ach-toggle {
+        right: calc(env(safe-area-inset-right, 0px) + 64px);
+      }
+
+      .game {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100vh - 30px);
+        min-height: calc(100dvh - 30px);
+      }
+
+      /* Шапка становится компактной: без огромного заголовка и подзаголовка */
+      .hero {
+        margin-bottom: 8px;
+        padding-right: 104px;
+        overflow-x: hidden;
+        text-align: left;
+      }
+
+      .era {
+        gap: 8px;
+        margin-bottom: 5px;
+        padding: 4px 0;
+        font-size: 0.58rem;
+        letter-spacing: 0.1em;
+      }
+
+      h1 {
+        font-size: clamp(1.9rem, 8.5vw, 2.6rem);
+      }
+
+      .subtitle {
+        display: none;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        align-items: start;
+      }
+
+      /* Пульт занимает весь свободный экран, но не больше, чем нужно */
+      .launch-panel {
+        min-height: 0;
+        gap: 14px;
+        padding: 18px 16px 24px;
+      }
+
+      .score-label {
+        font-size: 0.66rem;
+        letter-spacing: 0.16em;
+      }
+
+      #thrust {
+        font-size: clamp(2.9rem, 15vw, 4.2rem);
+      }
+
+      .crit-info {
+        font-size: 0.68rem;
+      }
+
+      /* Ракета и кнопка пуска: кнопка крупнее, ракета скромнее */
+      .launch-stage {
+        gap: 10px;
+      }
+
+      .rocket {
+        width: clamp(74px, 21vw, 104px);
+      }
+
+      .thrust-button {
+        width: min(74vw, 300px);
+        min-width: 168px;
+      }
+
+      .rocket-glyph {
+        width: 40px;
+        height: 48px;
+      }
+
+      .thrust-plus {
+        font-size: clamp(2.5rem, 13vw, 3.3rem);
+      }
+
+      .thrust-caption {
+        font-size: 0.6rem;
+        letter-spacing: 0.14em;
+      }
+
+      .effects {
+        gap: 6px;
+      }
+
+      .effect-chip {
+        font-size: 0.64rem;
+      }
+
+      /* Бюро: одна колонка, заголовок и подсказка скромнее */
+      .shop {
+        gap: 12px;
+        padding: 18px 16px 20px;
+      }
+
+      .shop-title {
+        font-size: 1.32rem;
+      }
+
+      .shop-hint {
+        font-size: 0.82rem;
+      }
+
+      /* В одну колонку карточка компактная: текст слева, цена справа */
+      .upgrade {
+        gap: 8px;
+        padding: 12px 12px 13px;
+      }
+
+      .upgrade-bottom {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .upgrade-stats {
+        flex: 1 1 auto;
+      }
+
+      .upgrade-stat {
+        font-size: 0.66rem;
+      }
+
+      /* Кнопка покупки — крупная цель для пальца */
+      .buy-button {
+        min-height: 48px;
+        padding: 12px 15px;
+        font-size: 0.86rem;
+      }
+
+      /* Плашки событий и достижений — на всю ширину над полоской жестов */
+      .event-toast {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+        gap: 10px;
+        padding: 13px 13px 13px 14px;
+      }
+
+      .event-toast__title {
+        font-size: 1rem;
+      }
+
+      .event-toast__text {
+        font-size: 0.84rem;
+      }
+
+      .event-toast__close {
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+      }
+
+      /* Окно достижений на телефоне: почти на весь экран */
+      .ach-modal {
+        padding: calc(env(safe-area-inset-top, 0px) + 8px)
+                 calc(env(safe-area-inset-right, 0px) + 8px)
+                 calc(env(safe-area-inset-bottom, 0px) + 8px)
+                 calc(env(safe-area-inset-left, 0px) + 8px);
+      }
+
+      .ach-modal__card {
+        width: 100%;
+        max-height: 100%;
+        padding: 16px 14px 14px;
+      }
+
+      .ach-modal__title {
+        font-size: 1.4rem;
+      }
+
+      .ach-modal__close {
+        top: -2px;
+        right: 0;
+        width: 40px;
+        height: 40px;
+      }
+
+      .ach-tab {
+        flex: 1 1 auto;
+        min-height: 44px;
+        padding: 10px 8px;
+        font-size: 0.64rem;
+      }
+
+      .ach-list {
+        gap: 8px;
+      }
+
+      .ach-item__claim {
+        min-height: 44px;
+        padding: 11px 15px;
+      }
+
+      .ach-reset {
+        min-height: 44px;
+        padding: 11px 15px;
+      }
+
+      .ach-reset-box__text {
+        flex: 1 1 100%;
+        font-size: 0.82rem;
+      }
+
+      /* Особая звезда: уводим выше полоски жестов и делаем цель крупнее */
+      .secret-star {
+        right: 5%;
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 10%);
+        width: 48px;
+        height: 48px;
+      }
+
+      .secret-star__core {
+        width: 13px;
+        height: 13px;
+      }
+    }
+
+    /* Телефон, повёрнутый набок: прячем крупный заголовок, чтобы влезло */
+    @media (max-height: 520px) and (orientation: landscape) {
+      .hero {
+        display: none;
+      }
+
+      .launch-panel {
+        min-height: 0;
+        padding: 12px 14px 16px;
+      }
+
+      .thrust-button {
+        width: min(40vw, 190px);
+        min-width: 130px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Кнопка звука: музыку и эффекты можно выключить в любой момент -->
+  <button id="sound-toggle" class="sound-toggle" type="button" aria-label="Звук" aria-pressed="true" title="Выключить звук">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4Z" fill="currentColor" stroke="none"/>
+      <g class="sound-waves">
+        <path d="M15.5 9a4.2 4.2 0 0 1 0 6"/>
+        <path d="M18 6.8a7.4 7.4 0 0 1 0 10.4"/>
+      </g>
+      <g class="sound-muted">
+        <path d="M16 9.5l5 5M21 9.5l-5 5"/>
+      </g>
+    </svg>
+    <span id="sound-label" class="sound-toggle__label">Звук вкл</span>
+  </button>
+
+  <!-- Кнопка достижений: рядом со звуком, чуть ниже -->
+  <button id="ach-toggle" class="ach-toggle" type="button" aria-haspopup="dialog" aria-label="Достижения" title="Достижения">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z" fill="currentColor" stroke="none"/>
+      <path d="M8 5.2H5.6a1.4 1.4 0 0 0-1.4 1.4c0 2.2 1.7 3.9 3.9 3.9"/>
+      <path d="M16 5.2h2.4a1.4 1.4 0 0 1 1.4 1.4c0 2.2-1.7 3.9-3.9 3.9"/>
+      <path d="M12 12.5V16"/>
+      <path d="M8.6 19.6h6.8l-.7-2.4a1.2 1.2 0 0 0-1.2-.9h-3a1.2 1.2 0 0 0-1.2.9l-.7 2.4Z"/>
+    </svg>
+    <span class="ach-toggle__label">Достижения</span>
+    <span id="ach-count" class="ach-toggle__count" aria-hidden="true">0</span>
+  </button>
+
+  <!-- Пасхалка: одна особенная звезда на небе, её можно нажать -->
+  <button id="secret-star" class="secret-star" type="button" aria-label="Особенная звезда" title="Особенная звезда">
+    <span class="secret-star__core" aria-hidden="true"></span>
+  </button>
+
+  <!-- Окно достижений: открытые, закрытые и секретные -->
+  <div id="ach-modal" class="ach-modal" role="dialog" aria-modal="true" aria-labelledby="ach-title" hidden>
+    <div class="ach-modal__card">
+      <header class="ach-modal__head">
+        <h2 id="ach-title" class="ach-modal__title">Достижения</h2>
+        <p id="ach-summary" class="ach-modal__summary">Открыто 0 из 18</p>
+        <button id="ach-close" class="ach-modal__close" type="button" aria-label="Закрыть достижения">×</button>
+      </header>
+      <div class="ach-tabs" role="tablist" aria-label="Разделы достижений">
+        <button class="ach-tab is-active" type="button" role="tab" aria-selected="true" data-tab="open">Открытые</button>
+        <button class="ach-tab" type="button" role="tab" aria-selected="false" data-tab="closed">Закрытые</button>
+        <button class="ach-tab" type="button" role="tab" aria-selected="false" data-tab="secret">Секретные</button>
+      </div>
+      <ul id="ach-list" class="ach-list"></ul>
+      <footer id="ach-foot" class="ach-modal__foot"></footer>
+    </div>
+  </div>
+
+  <!-- Ночное небо: звёзды, орбиты и маячок на орбите -->
+  <div class="sky" aria-hidden="true">
+    <div class="sky__stars"></div>
+    <div class="sky__stars sky__stars--far"></div>
+    <div class="sky__stars sky__stars--near"></div>
+    <div class="sky__orbit sky__orbit--one"></div>
+    <div class="sky__orbit sky__orbit--two"></div>
+    <div class="sky__comet sky__comet--one"></div>
+    <div class="sky__comet sky__comet--two"></div>
+
+    <!-- Созвездия сменяют друг друга по кругу -->
+    <svg class="sky__constellation sky__constellation--one" viewBox="0 0 200 140">
+      <text x="6" y="16">Большая Медведица</text>
+      <line x1="34" y1="108" x2="66" y2="84"/>
+      <line x1="66" y1="84" x2="102" y2="72"/>
+      <line x1="102" y1="72" x2="132" y2="52"/>
+      <line x1="132" y1="52" x2="160" y2="66"/>
+      <line x1="160" y1="66" x2="152" y2="96"/>
+      <line x1="152" y1="96" x2="120" y2="106"/>
+      <line x1="120" y1="106" x2="132" y2="52"/>
+      <circle cx="34" cy="108" r="3"/>
+      <circle cx="66" cy="84" r="3.4"/>
+      <circle cx="102" cy="72" r="3"/>
+      <circle cx="132" cy="52" r="4"/>
+      <circle cx="160" cy="66" r="3.2"/>
+      <circle cx="152" cy="96" r="2.8"/>
+      <circle cx="120" cy="106" r="3"/>
+    </svg>
+
+    <svg class="sky__constellation sky__constellation--two" viewBox="0 0 200 140">
+      <text x="6" y="16">Орион</text>
+      <line x1="46" y1="34" x2="76" y2="62"/>
+      <line x1="76" y1="62" x2="86" y2="80"/>
+      <line x1="86" y1="80" x2="96" y2="96"/>
+      <line x1="96" y1="96" x2="106" y2="62"/>
+      <line x1="106" y1="62" x2="140" y2="30"/>
+      <line x1="106" y1="62" x2="84" y2="118"/>
+      <line x1="140" y1="30" x2="166" y2="46"/>
+      <line x1="84" y1="118" x2="60" y2="126"/>
+      <circle cx="46" cy="34" r="3.4"/>
+      <circle cx="140" cy="30" r="3.6"/>
+      <circle cx="86" cy="80" r="3"/>
+      <circle cx="96" cy="96" r="3"/>
+      <circle cx="106" cy="62" r="3.4"/>
+      <circle cx="84" cy="118" r="3.2"/>
+      <circle cx="166" cy="46" r="2.8"/>
+      <circle cx="60" cy="126" r="2.6"/>
+    </svg>
+
+    <svg class="sky__constellation sky__constellation--three" viewBox="0 0 200 140">
+      <text x="6" y="16">Кассиопея</text>
+      <line x1="30" y1="98" x2="62" y2="52"/>
+      <line x1="62" y1="52" x2="94" y2="92"/>
+      <line x1="94" y1="92" x2="128" y2="44"/>
+      <line x1="128" y1="44" x2="164" y2="86"/>
+      <circle cx="30" cy="98" r="3.2"/>
+      <circle cx="62" cy="52" r="3.6"/>
+      <circle cx="94" cy="92" r="3.2"/>
+      <circle cx="128" cy="44" r="3.8"/>
+      <circle cx="164" cy="86" r="3.2"/>
+    </svg>
+  </div>
+
+  <main class="game">
+    <header class="hero">
+      <p class="era">
+        <span class="era__star" aria-hidden="true">★</span>
+        <span>Эра I · Советские ракеты · 1957</span>
+        <span class="era__star" aria-hidden="true">★</span>
+      </p>
+      <h1>К звёздам<span class="title-mark">!</span></h1>
+      <p class="subtitle">Испытывай двигатели, копи тягу и веди программу от первых ракет к современным кораблям.</p>
+    </header>
+
+    <div class="layout">
+      <!-- Пульт: счётчик тяги и большая кнопка пуска -->
+      <section class="launch-panel" aria-label="Пульт управления двигателем">
+        <div class="score">
+          <span class="score-label">Тяга программы</span>
+          <div><span id="thrust" aria-live="polite" aria-atomic="true">0</span></div>
+        </div>
+
+        <!-- Показатели крита появляются, когда игрок вложился в точный расчёт -->
+        <p id="crit-info" class="crit-info">
+          <span>Шанс крита <b id="crit-chance-info">0%</b></span>
+          <span>Крит <b id="crit-power-info">×2</b></span>
+        </p>
+
+        <!-- Плашки временных эффектов от случайных событий -->
+        <div id="effects" class="effects" role="list" aria-label="Временные эффекты"></div>
+
+        <div class="launch-stage">
+          <!-- Большая ракета. Эпоха I: советский носитель 1957 года.
+               В следующих эпохах рисунок внутри будет меняться. -->
+          <div id="rocket" class="rocket" data-era="1" aria-hidden="true">
+            <svg viewBox="0 0 120 220">
+              <!-- Стартовый стол -->
+              <g class="rocket__pad">
+                <rect x="14" y="196" width="92" height="10" rx="5" fill="#22375a"/>
+                <rect x="16" y="196.6" width="88" height="2.6" rx="1.3" fill="#ffc857" opacity="0.5"/>
+                <path d="M30 206 L24 216" stroke="#1a2b47" stroke-width="5" stroke-linecap="round"/>
+                <path d="M90 206 L96 216" stroke="#1a2b47" stroke-width="5" stroke-linecap="round"/>
+              </g>
+
+              <!-- Пламя: три слоя, как у настоящего сопла -->
+              <g class="rocket__flame">
+                <path d="M60 152 C50 168 44 178 60 194 C76 178 70 168 60 152 Z" fill="#ff6b3d" opacity="0.92"/>
+                <path d="M60 154 C54 167 51 176 60 188 C69 176 66 167 60 154 Z" fill="#ffc857"/>
+                <path d="M60 156 C57 165 55 172 60 180 C65 172 63 165 60 156 Z" fill="#fff6df"/>
+              </g>
+
+              <!-- Сопло -->
+              <path d="M51 140 L69 140 L74 152 L46 152 Z" fill="#3a4c6b"/>
+
+              <!-- Четыре боковых ускорителя -->
+              <g class="rocket__boosters">
+                <path d="M31 44 C26 54 24 62 24 72 L24 130 C24 138 28 143 35 143 L41 143 L41 44 Z" fill="#ece1c6"/>
+                <path d="M31 44 C29 50 27 56 26 62 L41 62 L41 44 Z" fill="#d63a2f"/>
+                <rect x="24" y="96" width="17" height="8" fill="#d63a2f" opacity="0.9"/>
+                <path d="M28 143 L38 143 L36 152 L30 152 Z" fill="#3a4c6b"/>
+                <path d="M89 44 C94 54 96 62 96 72 L96 130 C96 138 92 143 85 143 L79 143 L79 44 Z" fill="#ece1c6"/>
+                <path d="M89 44 C91 50 93 56 94 62 L79 62 L79 44 Z" fill="#d63a2f"/>
+                <rect x="79" y="96" width="17" height="8" fill="#d63a2f" opacity="0.9"/>
+                <path d="M92 143 L82 143 L84 152 L90 152 Z" fill="#3a4c6b"/>
+              </g>
+
+              <!-- Корпус, носовой обтекатель, иллюминатор и маячок -->
+              <g class="rocket__body">
+                <path d="M60 8 C49 24 44 46 44 68 L44 134 C44 140 49 143 60 143 C71 143 76 140 76 134 L76 68 C76 46 71 24 60 8 Z" fill="#f4e9d0"/>
+                <path d="M60 8 C54 17 49.5 30 46.5 44 L73.5 44 C70.5 30 66 17 60 8 Z" fill="#d63a2f"/>
+                <path d="M45.2 50 L74.8 50 L74.4 58 L45.6 58 Z" fill="#d63a2f"/>
+                <path d="M44 96 L76 96 L76 98.5 L44 98.5 Z" fill="#d9cdb2"/>
+                <path d="M44 120 L76 120 L76 122.5 L44 122.5 Z" fill="#d9cdb2"/>
+                <circle cx="60" cy="78" r="10" fill="#1d2f4a"/>
+                <circle cx="60" cy="78" r="6.4" fill="#8fd0f0"/>
+                <circle cx="57.4" cy="75.4" r="1.8" fill="#ffffff" opacity="0.85"/>
+                <circle class="rocket__beacon" cx="60" cy="12" r="3.4" fill="#ffd76a"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="launch-zone">
+            <!-- Надпись «КРИТ!» вылетает над кнопкой при удачном пуске -->
+            <span id="crit-float" class="crit-float" aria-hidden="true">Крит!</span>
+
+            <button id="launch-button" class="thrust-button" type="button" aria-label="Испытать двигатель: +1 тяги за пуск">
+              <span id="rocket-glyph" class="rocket-glyph" aria-hidden="true">
+                <!-- Маленькая ракета прямо на кнопке -->
+                <svg viewBox="0 0 64 80" width="44" height="52">
+                  <path d="M25 64 C25 71 28 76 32 79 C36 76 39 71 39 64 Z" fill="#ffcf6b"/>
+                  <path d="M29 65 C29 69 30.5 72 32 74 C33.5 72 35 69 35 65 Z" fill="#fff3c4"/>
+                  <path d="M19 45 L8 62 L8 68 L20 63 Z" fill="#ffd27a"/>
+                  <path d="M45 45 L56 62 L56 68 L44 63 Z" fill="#ffd27a"/>
+                  <path d="M32 2 C24 11 20 23 20 37 L20 56 C20 61 24 64 32 64 C40 64 44 61 44 56 L44 37 C44 23 40 11 32 2 Z" fill="#fff0cc"/>
+                  <path d="M32 2 C27.8 7.3 24.8 14 23.2 21.5 L40.8 21.5 C39.2 14 36.2 7.3 32 2 Z" fill="#ffd27a"/>
+                  <circle cx="32" cy="32" r="7.6" fill="#14263f"/>
+                  <circle cx="32" cy="32" r="4.6" fill="#ffc857"/>
+                  <path d="M23 49 L41 49 L41 52.5 C36.5 54.5 27.5 54.5 23 52.5 Z" fill="#f2543b"/>
+                </svg>
+              </span>
+              <span id="launch-plus" class="thrust-plus">+1</span>
+              <span class="thrust-caption">за пуск</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Конструкторское бюро: улучшения -->
+      <section class="shop" aria-labelledby="shop-title">
+        <header class="shop-head">
+          <div>
+            <p class="shop-kicker">Отдел развития программы</p>
+            <h2 id="shop-title" class="shop-title">Конструкторское бюро</h2>
+          </div>
+          <span class="stamp" aria-hidden="true">1957</span>
+        </header>
+        <p class="shop-hint">Каждая покупка усиливает тягу, но следующая обойдётся примерно на 15% дороже.</p>
+
+        <div class="upgrades">
+        <article class="upgrade">
+          <div class="upgrade-head">
+            <span class="upgrade-icon" aria-hidden="true">
+              <!-- Значок пламени -->
+              <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.8c.6 3 2.5 4.4 3.9 6.3 1.1 1.5 1.8 3.1 1.8 5.1 0 3.8-2.5 6.6-5.7 6.6s-5.7-2.6-5.7-6.2c0-1.9.8-3.4 1.9-4.8.3 1.3.9 2.1 1.8 2.9.1-3.2.8-6.3 2-9.9Z"/>
+                <path d="M12 20.2c-1.5 0-2.6-1.2-2.6-2.8 0-1.5.9-2.4 2.6-4.5 1.7 2.1 2.6 3 2.6 4.5 0 1.6-1.1 2.8-2.6 2.8Z" fill="currentColor" stroke="none" opacity="0.55"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="upgrade-title">Форсировать двигатель</h3>
+              <p class="upgrade-desc">Каждый пуск даёт на 1 единицу тяги больше.</p>
+            </div>
+          </div>
+          <ul class="upgrade-stats">
+            <li class="upgrade-stat" id="engine-effect">Сейчас: +1 за пуск</li>
+          </ul>
+          <div class="upgrade-bottom">
+            <button id="buy-engine" class="buy-button" type="button" aria-label="Форсировать двигатель за 10 тяги">
+              <span>Купить за</span>
+              <span class="price" id="engine-cost">10</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="upgrade">
+          <div class="upgrade-head">
+            <span class="upgrade-icon upgrade-icon--orbit" aria-hidden="true">
+              <!-- Значок планеты на орбите -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-28 12 12)"/>
+                <circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>
+                <circle cx="19.3" cy="6.7" r="1.5" fill="#ffc857" stroke="none"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="upgrade-title">Испытательный стенд</h3>
+              <p class="upgrade-desc">Каждую секунду сам добавляет 1 единицу тяги.</p>
+            </div>
+          </div>
+          <ul class="upgrade-stats">
+            <li class="upgrade-stat" id="stand-effect">Сейчас: +0 в секунду</li>
+          </ul>
+          <div class="upgrade-bottom">
+            <button id="buy-stand" class="buy-button" type="button" aria-label="Построить испытательный стенд за 50 тяги">
+              <span>Купить за</span>
+              <span class="price" id="stand-cost">50</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="upgrade">
+          <div class="upgrade-head">
+            <span class="upgrade-icon upgrade-icon--target" aria-hidden="true">
+              <!-- Значок прицела: точный расчёт -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8.4"/>
+                <circle cx="12" cy="12" r="3.6"/>
+                <path d="M12 1.6v3.4M12 19v3.4M1.6 12h3.4M19 12h3.4"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="upgrade-title">Точный расчёт</h3>
+              <p class="upgrade-desc">Пуск может стать критическим. Шанс +3%.</p>
+            </div>
+          </div>
+          <ul class="upgrade-stats">
+            <li class="upgrade-stat">Шанс крита: <b id="crit-chance-effect">0%</b></li>
+          </ul>
+          <div class="upgrade-bottom">
+            <button id="buy-crit-chance" class="buy-button" type="button" aria-label="Улучшить точный расчёт за 80 тяги">
+              <span id="crit-chance-label">Купить за</span>
+              <span class="price" id="crit-chance-cost">80</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="upgrade">
+          <div class="upgrade-head">
+            <span class="upgrade-icon upgrade-icon--spark" aria-hidden="true">
+              <!-- Значок вспышки: мощный впрыск -->
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13.4 2 5.6 13.2h5.2L9.2 22l8.4-11.6h-5.3L13.4 2Z"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="upgrade-title">Мощный впрыск</h3>
+              <p class="upgrade-desc">Критический пуск бьёт сильнее. Крит +0,5.</p>
+            </div>
+          </div>
+          <ul class="upgrade-stats">
+            <li class="upgrade-stat">Крит: <b id="crit-power-effect">×2</b></li>
+          </ul>
+          <div class="upgrade-bottom">
+            <button id="buy-crit-power" class="buy-button" type="button" aria-label="Усилить мощный впрыск за 150 тяги">
+              <span id="crit-power-label">Купить за</span>
+              <span class="price" id="crit-power-cost">150</span>
+            </button>
+          </div>
+        </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Всплывающее сообщение о случайном событии -->
+  <div id="event-toast" class="event-toast" role="status" aria-live="polite">
+    <span id="event-toast-badge" class="event-toast__badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z"/>
+      </svg>
+    </span>
+    <div class="event-toast__body">
+      <p class="event-toast__kicker">Событие программы</p>
+      <p id="event-toast-title" class="event-toast__title"></p>
+      <p id="event-toast-text" class="event-toast__text"></p>
+    </div>
+    <button id="event-toast-close" class="event-toast__close" type="button" aria-label="Закрыть сообщение">×</button>
+  </div>
+
+  <script>
+    'use strict';
+
+    // =====================================================================
+    //  ЗВУКОВАЯ МАСТЕРСКАЯ
+    //  Музыка и звуки создаются прямо в браузере с помощью Web Audio API.
+    //  Никаких скачиваемых mp3: всё работает офлайн внутри одного файла.
+    // =====================================================================
+    const Sound = (function () {
+      const STORAGE_KEY = 'k-zvezdam-sound';
+      const MASTER_VOLUME = 0.82;
+      const MUSIC_BUS_VOLUME = 0.55;
+      const SFX_BUS_VOLUME = 0.95;
+
+      // Спокойная космическая тема: 76 ударов в минуту, 8 тактов по 8 восьмых.
+      const MUSIC_BPM = 76;
+      const EIGHTH = 60 / MUSIC_BPM / 2;
+      const BAR = EIGHTH * 8;
+      const LOOKAHEAD = 0.32; // на сколько секунд вперёд планируем ноты
+
+      // Каждый такт — свой аккорд. bass — низкая нота, pad — тёплый аккорд,
+      // arp — рисунок высоких колокольчиков (null означает паузу).
+      const CHORDS = [
+        { bass: 45, pad: [57, 60, 64, 71], arp: [76, null, 72, 79, 83, null, 79, 76] }, // Am(add9)
+        { bass: 41, pad: [53, 57, 60, 64], arp: [72, null, 77, 76, 81, null, 77, null] }, // Fmaj7
+        { bass: 36, pad: [52, 55, 59, 64], arp: [76, 79, 83, null, 84, 83, null, 79] }, // Cmaj7
+        { bass: 43, pad: [55, 59, 64, 69], arp: [79, null, 86, 83, 81, null, 76, 74] }, // G6/9
+        { bass: 45, pad: [57, 60, 64, 67], arp: [81, null, 76, 72, 79, null, 81, null] }, // Am7
+        { bass: 41, pad: [53, 57, 60, 64], arp: [84, null, 81, 77, 76, null, 72, null] }, // Fmaj7
+        { bass: 38, pad: [53, 57, 60, 64], arp: [74, null, 81, 84, 86, null, 84, 81] }, // Dm9
+        { bass: 40, pad: [52, 57, 59, 64], arp: [83, null, 81, 76, 71, null, 76, null] }  // Esus4
+      ];
+      // Громкость каждой из восьми восьмых внутри такта: сильные доли звучат заметнее.
+      const ARP_DYNAMICS = [0.9, 0.5, 0.66, 0.6, 0.82, 0.5, 0.68, 0.55];
+
+      let ctx = null;
+      let master = null;
+      let musicBus = null;
+      let sfxBus = null;
+      let bellTone = null;
+      let noiseBuffer = null;
+
+      let musicTimer = null;
+      let nextMusicTime = 0;
+      let musicStep = 0;
+
+      let enabled = true;
+      try {
+        enabled = window.localStorage.getItem(STORAGE_KEY) !== 'off';
+      } catch (error) {
+        enabled = true; // если localStorage недоступен, звук просто включён
+      }
+
+      function rememberSetting() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, enabled ? 'on' : 'off');
+        } catch (error) {
+          // Настройка не сохранилась — не страшно, игра продолжает работать.
+        }
+      }
+
+      function midiToHz(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function createAudioGraph() {
+        const AudioConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioConstructor) {
+          return false;
+        }
+        try {
+          ctx = new AudioConstructor();
+        } catch (error) {
+          ctx = null;
+          return false;
+        }
+
+        master = ctx.createGain();
+        master.gain.value = MASTER_VOLUME;
+
+        // Мягкий «предохранитель» от перегрузки, когда быстро нажимаешь кнопку.
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -18;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.22;
+        master.connect(compressor);
+        compressor.connect(ctx.destination);
+
+        musicBus = ctx.createGain();
+        musicBus.gain.value = MUSIC_BUS_VOLUME;
+        musicBus.connect(master);
+
+        sfxBus = ctx.createGain();
+        sfxBus.gain.value = SFX_BUS_VOLUME;
+        sfxBus.connect(master);
+
+        // Эхо для высоких колокольчиков создаёт ощущение большого пространства.
+        bellTone = ctx.createBiquadFilter();
+        bellTone.type = 'lowpass';
+        bellTone.frequency.value = 2400;
+        bellTone.Q.value = 0.35;
+        bellTone.connect(musicBus);
+
+        const echo = ctx.createDelay(1);
+        echo.delayTime.value = EIGHTH * 1.5; // «пунктирная восьмая»
+        const echoFeedback = ctx.createGain();
+        echoFeedback.gain.value = 0.3;
+        const echoWet = ctx.createGain();
+        echoWet.gain.value = 0.24;
+        bellTone.connect(echo);
+        echo.connect(echoFeedback);
+        echoFeedback.connect(echo);
+        echo.connect(echoWet);
+        echoWet.connect(musicBus);
+
+        // Короткий белый шум для «выдоха» двигателя при пуске.
+        noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.2), ctx.sampleRate);
+        const noiseData = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseData.length; i += 1) {
+          noiseData[i] = Math.random() * 2 - 1;
+        }
+        return true;
+      }
+
+      // ===== Музыка =====
+
+      function schedulePad(midi, start, velocity) {
+        const frequency = midiToHz(midi);
+        const envelope = ctx.createGain();
+        const peak = 0.024 * velocity;
+        const end = start + BAR + 1.9;
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.linearRampToValueAtTime(peak, start + 1.05);
+        envelope.gain.setValueAtTime(peak, start + BAR - 0.15);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + BAR + 1.9);
+        envelope.connect(musicBus);
+
+        // Два чуть расстроенных голоса звучат теплее и «живее», чем один.
+        const warm = ctx.createOscillator();
+        warm.type = 'triangle';
+        warm.frequency.value = frequency;
+        warm.detune.value = -5;
+        warm.connect(envelope);
+        warm.start(start);
+        warm.stop(end + 0.05);
+
+        const glass = ctx.createOscillator();
+        glass.type = 'sine';
+        glass.frequency.value = frequency;
+        glass.detune.value = 5;
+        glass.connect(envelope);
+        glass.start(start);
+        glass.stop(end + 0.05);
+      }
+
+      function scheduleBass(midi, start) {
+        const frequency = midiToHz(midi);
+        const end = start + BAR + 0.25;
+
+        const low = ctx.createOscillator();
+        low.type = 'sine';
+        low.frequency.value = frequency;
+        const lowGain = ctx.createGain();
+        lowGain.gain.setValueAtTime(0.0001, start);
+        lowGain.gain.linearRampToValueAtTime(0.095, start + 0.12);
+        lowGain.gain.setValueAtTime(0.095, start + BAR - 0.3);
+        lowGain.gain.linearRampToValueAtTime(0.0001, start + BAR + 0.2);
+        low.connect(lowGain);
+        lowGain.connect(musicBus);
+        low.start(start);
+        low.stop(end);
+
+        // Тихий обертон октавой выше, чтобы бас было слышно и в маленьких динамиках.
+        const upper = ctx.createOscillator();
+        upper.type = 'triangle';
+        upper.frequency.value = frequency * 2;
+        const upperGain = ctx.createGain();
+        upperGain.gain.setValueAtTime(0.0001, start);
+        upperGain.gain.linearRampToValueAtTime(0.022, start + 0.18);
+        upperGain.gain.setValueAtTime(0.022, start + BAR - 0.3);
+        upperGain.gain.linearRampToValueAtTime(0.0001, start + BAR + 0.2);
+        upper.connect(upperGain);
+        upperGain.connect(musicBus);
+        upper.start(start);
+        upper.stop(end);
+      }
+
+      function scheduleBell(midi, start, velocity) {
+        const oscillator = ctx.createOscillator();
+        oscillator.type = 'triangle';
+        oscillator.frequency.value = midiToHz(midi);
+
+        const envelope = ctx.createGain();
+        const peak = 0.068 * velocity;
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(peak, start + 0.014);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + 1.25);
+
+        oscillator.connect(envelope);
+        envelope.connect(bellTone); // колокольчик идёт и в музыку, и в эхо
+        oscillator.start(start);
+        oscillator.stop(start + 1.3);
+      }
+
+      function scheduleMusicStep(stepIndex, time) {
+        const barIndex = Math.floor(stepIndex / 8) % CHORDS.length;
+        const positionInBar = stepIndex % 8;
+        const chord = CHORDS[barIndex];
+
+        if (positionInBar === 0) {
+          // Аккорд начинает звучать в начале такта; ноты вступают с лёгкой задержкой.
+          chord.pad.forEach(function (note, index) {
+            schedulePad(note, time + index * 0.055, 1 - index * 0.06);
+          });
+          scheduleBass(chord.bass, time);
+        }
+
+        const bellNote = chord.arp[positionInBar];
+        if (bellNote !== null) {
+          scheduleBell(bellNote, time, ARP_DYNAMICS[positionInBar]);
+        }
+      }
+
+      function scheduleMusic() {
+        if (!ctx || !enabled || ctx.state !== 'running') {
+          return;
+        }
+        // Если браузер «усыпил» вкладку, не пытаемся догонять пропущенные ноты.
+        if (nextMusicTime < ctx.currentTime - 0.05) {
+          nextMusicTime = ctx.currentTime + 0.08;
+        }
+        while (nextMusicTime < ctx.currentTime + LOOKAHEAD) {
+          scheduleMusicStep(musicStep, nextMusicTime);
+          musicStep = (musicStep + 1) % (CHORDS.length * 8);
+          nextMusicTime += EIGHTH;
+        }
+      }
+
+      function startMusicIfNeeded() {
+        if (!ctx || !enabled || ctx.state !== 'running' || musicTimer !== null) {
+          return;
+        }
+        musicStep = 0;
+        nextMusicTime = ctx.currentTime + 0.12;
+        musicTimer = window.setInterval(scheduleMusic, 80);
+        scheduleMusic();
+      }
+
+      function stopMusic() {
+        if (musicTimer !== null) {
+          window.clearInterval(musicTimer);
+          musicTimer = null;
+        }
+      }
+
+      // ===== Звуковые эффекты =====
+
+      function playTone(frequency, start, peak, duration, type) {
+        const oscillator = ctx.createOscillator();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        const envelope = ctx.createGain();
+        envelope.gain.setValueAtTime(0.0001, start);
+        envelope.gain.exponentialRampToValueAtTime(peak, start + 0.012);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        oscillator.connect(envelope);
+        envelope.connect(sfxBus);
+        oscillator.start(start);
+        oscillator.stop(start + duration + 0.03);
+      }
+
+      function scheduleLaunch(engineLevel) {
+        const start = ctx.currentTime + 0.004;
+        // Чем мощнее двигатель, тем выше и звонче звук пуска.
+        const boost = Math.min(engineLevel, 12) * 18;
+
+        // 1. Низкий мягкий удар — будто нажали тяжёлую кнопку.
+        const thump = ctx.createOscillator();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(185 + boost * 0.7, start);
+        thump.frequency.exponentialRampToValueAtTime(58, start + 0.125);
+        const thumpGain = ctx.createGain();
+        thumpGain.gain.setValueAtTime(0.0001, start);
+        thumpGain.gain.exponentialRampToValueAtTime(0.2, start + 0.009);
+        thumpGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.15);
+        thump.connect(thumpGain);
+        thumpGain.connect(sfxBus);
+        thump.start(start);
+        thump.stop(start + 0.17);
+
+        // 2. Короткий турбинный тон.
+        const turbine = ctx.createOscillator();
+        turbine.type = 'triangle';
+        turbine.frequency.setValueAtTime(430 + boost, start);
+        turbine.frequency.exponentialRampToValueAtTime(155 + boost * 0.4, start + 0.13);
+        const turbineGain = ctx.createGain();
+        turbineGain.gain.setValueAtTime(0.0001, start);
+        turbineGain.gain.exponentialRampToValueAtTime(0.105, start + 0.012);
+        turbineGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.155);
+        turbine.connect(turbineGain);
+        turbineGain.connect(sfxBus);
+        turbine.start(start);
+        turbine.stop(start + 0.18);
+
+        // 3. Воздушный «выдох» сопла из отфильтрованного шума.
+        const air = ctx.createBufferSource();
+        air.buffer = noiseBuffer;
+        const airFilter = ctx.createBiquadFilter();
+        airFilter.type = 'bandpass';
+        airFilter.Q.value = 0.9;
+        airFilter.frequency.setValueAtTime(1050 + boost * 2, start);
+        airFilter.frequency.exponentialRampToValueAtTime(480, start + 0.11);
+        const airGain = ctx.createGain();
+        airGain.gain.setValueAtTime(0.0001, start);
+        airGain.gain.exponentialRampToValueAtTime(0.055, start + 0.012);
+        airGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.125);
+        air.connect(airFilter);
+        airFilter.connect(airGain);
+        airGain.connect(sfxBus);
+        air.start(start);
+        air.stop(start + 0.14);
+      }
+
+      function schedulePurchase(kind) {
+        const start = ctx.currentTime + 0.01;
+        // Двигатель — звонкая восходящая фраза, стенд — более низкая и тёплая.
+        const notes = kind === 'engine'
+          ? [523.25, 659.25, 783.99, 1046.5]  // до — ми — соль — до
+          : [392.0, 523.25, 659.25, 783.99];  // соль — до — ми — соль
+        const spacing = kind === 'engine' ? 0.066 : 0.076;
+
+        notes.forEach(function (frequency, index) {
+          const at = start + index * spacing;
+          const isLast = index === notes.length - 1;
+          const duration = isLast ? 0.42 : 0.3;
+          // Основной мягкий тон и тихий синусоидальный обертон на октаву выше.
+          playTone(frequency, at, isLast ? 0.16 : 0.125, duration, 'triangle');
+          playTone(frequency * 2, at, isLast ? 0.05 : 0.036, duration * 0.7, 'sine');
+        });
+      }
+
+      function scheduleEnabledChime() {
+        const start = ctx.currentTime + 0.01;
+        playTone(783.99, start, 0.09, 0.22, 'triangle');
+        playTone(1046.5, start + 0.075, 0.11, 0.28, 'triangle');
+      }
+
+      // Случайное событие: удачное звучит бодро и вверх, неудачное — тревожно и вниз.
+      function scheduleEventChime(mood) {
+        const start = ctx.currentTime + 0.01;
+        const isBad = mood === 'bad';
+        const notes = isBad
+          ? [493.88, 392.0, 311.13]              // си — соль — ми-бемоль: спуск
+          : [659.25, 830.61, 987.77, 1318.51];   // ми — соль-диез — си — ми: подъём
+        const spacing = isBad ? 0.125 : 0.082;
+
+        notes.forEach(function (frequency, index) {
+          const at = start + index * spacing;
+          const isLast = index === notes.length - 1;
+          playTone(frequency, at, isLast ? 0.11 : 0.082, isLast ? 0.46 : 0.3, 'triangle');
+          playTone(frequency * 0.5, at, 0.032, 0.26, 'sine');
+        });
+      }
+
+      // Критический пуск: короткий звонкий «цвик» вверх и блеск сверху.
+      function scheduleCritHit() {
+        const start = ctx.currentTime + 0.006;
+
+        const sweep = ctx.createOscillator();
+        sweep.type = 'triangle';
+        sweep.frequency.setValueAtTime(660, start);
+        sweep.frequency.exponentialRampToValueAtTime(1760, start + 0.11);
+        const sweepGain = ctx.createGain();
+        sweepGain.gain.setValueAtTime(0.0001, start);
+        sweepGain.gain.exponentialRampToValueAtTime(0.115, start + 0.012);
+        sweepGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
+        sweep.connect(sweepGain);
+        sweepGain.connect(sfxBus);
+        sweep.start(start);
+        sweep.stop(start + 0.21);
+
+        playTone(2093.0, start + 0.035, 0.07, 0.3, 'sine');
+        playTone(2637.0, start + 0.085, 0.055, 0.34, 'sine');
+      }
+
+      // ===== Включение, выключение и запуск после первого действия =====
+
+      // Отдельная торжественная фанфара для достижений: короткая, но заметная
+      function scheduleAchievementFanfare() {
+        const start = ctx.currentTime + 0.01;
+        const notes = [587.33, 739.99, 880, 1174.66];
+        notes.forEach(function (frequency, index) {
+          const at = start + index * 0.095;
+          const isLast = index === notes.length - 1;
+          playTone(frequency, at, isLast ? 0.2 : 0.14, isLast ? 0.85 : 0.3, 'triangle');
+          playTone(frequency * 2, at + 0.01, isLast ? 0.06 : 0.045, isLast ? 0.7 : 0.24, 'sine');
+        });
+      }
+
+      function withAudio(action) {
+        if (!enabled) {
+          return;
+        }
+        if (!ctx && !createAudioGraph()) {
+          return;
+        }
+        const run = function () {
+          if (!enabled || !ctx || ctx.state !== 'running') {
+            return;
+          }
+          startMusicIfNeeded();
+          action();
+        };
+        if (ctx.state === 'running') {
+          run();
+        } else {
+          // Браузеры не включают звук до первого нажатия или касания.
+          ctx.resume().then(run).catch(function () {
+            // Звук недоступен — игра всё равно работает.
+          });
+        }
+      }
+
+      function fadeMaster(target, seconds) {
+        if (!ctx || !master) {
+          return;
+        }
+        const now = ctx.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(Math.max(master.gain.value, 0.00001), now);
+        master.gain.linearRampToValueAtTime(target, now + seconds);
+      }
+
+      function setEnabled(value) {
+        enabled = Boolean(value);
+        rememberSetting();
+        if (enabled) {
+          withAudio(scheduleEnabledChime);
+          if (ctx && master) {
+            fadeMaster(MASTER_VOLUME, 0.06);
+          }
+        } else {
+          stopMusic();
+          fadeMaster(0, 0.06);
+        }
+      }
+
+      function toggle() {
+        setEnabled(!enabled);
+        return enabled;
+      }
+
+      function playLaunch(engineLevel) {
+        withAudio(function () {
+          scheduleLaunch(engineLevel);
+        });
+      }
+
+      function playPurchase(kind) {
+        withAudio(function () {
+          schedulePurchase(kind);
+        });
+      }
+
+      function playEvent(mood) {
+        withAudio(function () {
+          scheduleEventChime(mood);
+        });
+      }
+
+      function playCrit() {
+        withAudio(function () {
+          scheduleCritHit();
+        });
+      }
+
+      function playAchievement() {
+        withAudio(function () {
+          scheduleAchievementFanfare();
+        });
+      }
+
+      function getState() {
+        return {
+          enabled: enabled,
+          context: ctx ? ctx.state : 'none',
+          musicRunning: musicTimer !== null
+        };
+      }
+
+      // Если ушёл в другую вкладку — музыка ждёт. Вернулся — продолжает играть.
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          stopMusic();
+        } else if (enabled && ctx) {
+          if (ctx.state === 'running') {
+            startMusicIfNeeded();
+          } else {
+            ctx.resume().then(function () {
+              if (enabled) {
+                startMusicIfNeeded();
+              }
+            }).catch(function () {});
+          }
+        }
+      });
+
+      return {
+        toggle: toggle,
+        isEnabled: function () { return enabled; },
+        playLaunch: playLaunch,
+        playPurchase: playPurchase,
+        playEvent: playEvent,
+        playCrit: playCrit,
+        playAchievement: playAchievement,
+        getState: getState
+      };
+    })();
+
+    // =====================================================================
+    //  ИГРА: тяга, пуски и улучшения
+    // =====================================================================
+
+    // ===== Настройки космической программы =====
+    const ENGINE_BASE_COST = 10; // Цена самого первого форсирования двигателя
+    const STAND_BASE_COST = 50;  // Цена самого первого испытательного стенда
+    const PRICE_GROWTH = 1.15;   // Каждая следующая покупка дороже примерно на 15%
+
+    // ===== Настройки критического пуска =====
+    const CRIT_CHANCE_BASE_COST = 80;   // Цена первого «Точного расчёта»
+    const CRIT_CHANCE_STEP = 3;         // Сколько процентов шанса даёт одна покупка
+    const CRIT_CHANCE_MAX = 60;         // Больше 60% шанса не бывает
+    const CRIT_POWER_BASE_COST = 150;   // Цена первого «Мощного впрыска»
+    const CRIT_POWER_STEP = 0.5;        // На сколько растёт множитель крита
+    const CRIT_POWER_BASE = 2;          // Во столько раз крит сильнее обычного пуска
+    const CRIT_POWER_MAX = 8;           // Сильнее ×8 крит не становится
+
+    // ===== Настройки случайных событий =====
+    // Первое событие приходит скоро, чтобы игрок сразу понял: в игре что-то происходит.
+    const FIRST_EVENT_MIN_MS = 12000;   // Самая ранняя задержка первого события
+    const FIRST_EVENT_EXTRA_MS = 6000;  // Разброс задержки первого события
+    const NEXT_EVENT_MIN_MS = 35000;    // Самая ранняя задержка следующих событий
+    const NEXT_EVENT_EXTRA_MS = 35000;  // Разброс задержки следующих событий
+    const TOAST_VISIBLE_MS = 6500;      // Сколько секунд висит сообщение о событии
+
+    // ===== Что происходит в игре прямо сейчас =====
+    let thrust = 0;             // Запас тяги программы
+    let thrustPerLaunch = 1;    // Сколько тяги даёт один пуск
+    let thrustPerSecond = 0;    // Сколько тяги приходят каждую секунду
+    let engineLevel = 0;        // Сколько раз форсировали двигатель
+    let standLevel = 0;         // Сколько построено испытательных стендов
+    let critChanceLevel = 0;    // Сколько раз улучшали точный расчёт
+    let critPowerLevel = 0;     // Сколько раз усиливали мощный впрыск
+    let passiveRemainder = 0;   // Накопленные «половинки» тяги от стендов
+    let activeEffects = [];     // Временные эффекты от случайных событий
+    let eventTimerId = null;    // Таймер до следующего случайного события
+    let toastTimerId = null;    // Таймер, который убирает сообщение с экрана
+
+    // ===== Находим элементы на странице =====
+    const thrustEl = document.getElementById('thrust');
+    const launchButtonEl = document.getElementById('launch-button');
+    const launchPlusEl = document.getElementById('launch-plus');
+    const engineEffectEl = document.getElementById('engine-effect');
+    const standEffectEl = document.getElementById('stand-effect');
+    const buyEngineEl = document.getElementById('buy-engine');
+    const buyStandEl = document.getElementById('buy-stand');
+    const engineCostEl = document.getElementById('engine-cost');
+    const standCostEl = document.getElementById('stand-cost');
+    const soundToggleEl = document.getElementById('sound-toggle');
+    const soundLabelEl = document.getElementById('sound-label');
+    const effectsEl = document.getElementById('effects');
+    const critInfoEl = document.getElementById('crit-info');
+    const critChanceInfoEl = document.getElementById('crit-chance-info');
+    const critPowerInfoEl = document.getElementById('crit-power-info');
+    const critChanceEffectEl = document.getElementById('crit-chance-effect');
+    const critPowerEffectEl = document.getElementById('crit-power-effect');
+    const critChanceCostEl = document.getElementById('crit-chance-cost');
+    const critPowerCostEl = document.getElementById('crit-power-cost');
+    const critChanceLabelEl = document.getElementById('crit-chance-label');
+    const critPowerLabelEl = document.getElementById('crit-power-label');
+    const buyCritChanceEl = document.getElementById('buy-crit-chance');
+    const buyCritPowerEl = document.getElementById('buy-crit-power');
+    const rocketEl = document.getElementById('rocket');
+    const critFloatEl = document.getElementById('crit-float');
+    const toastEl = document.getElementById('event-toast');
+    const toastTitleEl = document.getElementById('event-toast-title');
+    const toastTextEl = document.getElementById('event-toast-text');
+    const toastCloseEl = document.getElementById('event-toast-close');
+
+    // =====================================================================
+    //  СЛУЧАЙНЫЕ СОБЫТИЯ
+    //  Время от времени программа получает подарок или неприятность:
+    //  удачный пуск удваивает тягу, помехи в телеметрии её снижают.
+    // =====================================================================
+
+    // Каждое событие умеет:
+    //   weight    — насколько часто оно выпадает (чем больше, тем чаще);
+    //   mood      — 'good' или 'bad', от этого зависит цвет и звук;
+    //   available — можно ли применить событие прямо сейчас;
+    //   run       — что именно оно делает; возвращает текст для игрока.
+    const EVENT_DEFS = [
+      {
+        id: 'lucky-launch',
+        weight: 24,
+        mood: 'good',
+        title: 'Удачный пуск!',
+        available: function () { return !hasEffect('lucky-launch'); },
+        run: function () {
+          addEffect('lucky-launch', 'Пуск ×2', 'click', 2, 15000);
+          return 'Тяга за пуск удвоена на 15 секунд.';
+        }
+      },
+      {
+        id: 'blueprint',
+        weight: 22,
+        mood: 'good',
+        title: 'Инженер принёс чертёж',
+        available: function () { return true; },
+        run: function () {
+          // Подарок растёт вместе с мощностью двигателя, чтобы не обесцениться.
+          const grant = Math.max(20, thrustPerLaunch * 12);
+          thrust += grant;
+          thrustEarned += grant;
+          return 'В бюро сразу поступило ' + grant.toLocaleString('ru-RU') + ' тяги.';
+        }
+      },
+      {
+        id: 'night-shift',
+        weight: 16,
+        mood: 'good',
+        title: 'Смена вышла в ночь',
+        available: function () { return thrustPerSecond > 0 && !hasEffect('night-shift'); },
+        run: function () {
+          addEffect('night-shift', 'Стенды ×2', 'passive', 2, 20000);
+          return 'Испытательные стенды работают вдвое быстрее 20 секунд.';
+        }
+      },
+      {
+        id: 'orbital-signal',
+        weight: 12,
+        mood: 'good',
+        title: 'Радиосигнал с орбиты',
+        available: function () { return !hasEffect('orbital-signal'); },
+        run: function () {
+          addEffect('orbital-signal', 'Пуск ×3', 'click', 3, 8000);
+          return 'Редкая удача: тяга за пуск утроена на 8 секунд.';
+        }
+      },
+      {
+        id: 'telemetry',
+        weight: 18,
+        mood: 'bad',
+        title: 'Помехи в телеметрии',
+        available: function () { return !hasEffect('telemetry'); },
+        run: function () {
+          addEffect('telemetry', 'Пуск ×0,5', 'click', 0.5, 12000);
+          return 'Тяга за пуск снижена вдвое на 12 секунд.';
+        }
+      },
+      {
+        id: 'fuel-leak',
+        weight: 8,
+        mood: 'bad',
+        title: 'Утечка топлива',
+        available: function () { return thrust >= 12; },
+        run: function () {
+          // Теряем десятую часть запаса, но не меньше 5 и не больше половины.
+          const loss = Math.min(Math.floor(thrust * 0.5), Math.max(5, Math.ceil(thrust * 0.1)));
+          thrust -= loss;
+          return 'Из бака ушло ' + loss.toLocaleString('ru-RU') + ' тяги.';
+        }
+      }
+    ];
+
+    function hasEffect(effectId) {
+      return activeEffects.some(function (effect) { return effect.id === effectId; });
+    }
+
+    function addEffect(effectId, label, target, multiplier, durationMs) {
+      const existing = activeEffects.find(function (effect) { return effect.id === effectId; });
+      if (existing) {
+        existing.endsAt = Date.now() + durationMs;
+        return;
+      }
+
+      const chip = document.createElement('span');
+      chip.className = 'effect-chip' + (multiplier < 1 ? ' effect-chip--bad' : '');
+      chip.setAttribute('role', 'listitem');
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'effect-chip__name';
+      nameEl.textContent = label;
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'effect-chip__time';
+      timeEl.textContent = Math.ceil(durationMs / 1000) + ' с';
+
+      chip.appendChild(nameEl);
+      chip.appendChild(timeEl);
+      effectsEl.appendChild(chip);
+      effectsEl.classList.add('is-active');
+
+      chip.classList.remove('is-new');
+      void chip.offsetWidth; // перезапускаем анимацию появления
+      chip.classList.add('is-new');
+
+      activeEffects.push({
+        id: effectId,
+        target: target,
+        multiplier: multiplier,
+        endsAt: Date.now() + durationMs,
+        chipEl: chip,
+        timeEl: timeEl
+      });
+    }
+
+    function removeEffect(effect) {
+      activeEffects = activeEffects.filter(function (item) { return item !== effect; });
+      if (effect.chipEl && effect.chipEl.parentNode) {
+        effect.chipEl.parentNode.removeChild(effect.chipEl);
+      }
+      if (activeEffects.length === 0) {
+        effectsEl.classList.remove('is-active');
+      }
+    }
+
+    // Перемножаем все действующие эффекты: два события сразу усиливают друг друга.
+    function getMultiplier(target) {
+      return activeEffects.reduce(function (product, effect) {
+        return effect.target === target ? product * effect.multiplier : product;
+      }, 1);
+    }
+
+    function getLaunchGain() {
+      const base = thrustPerLaunch * getMultiplier('click');
+      return Math.max(1, Math.round(base));
+    }
+
+    function scheduleNextEvent() {
+      const isFirst = eventTimerId === null && !scheduleNextEvent.hasFired;
+      const delay = isFirst
+        ? FIRST_EVENT_MIN_MS + Math.random() * FIRST_EVENT_EXTRA_MS
+        : NEXT_EVENT_MIN_MS + Math.random() * NEXT_EVENT_EXTRA_MS;
+      eventTimerId = window.setTimeout(fireRandomEvent, delay);
+    }
+
+    function pickEvent() {
+      const available = EVENT_DEFS.filter(function (def) { return def.available(); });
+      if (available.length === 0) {
+        return null;
+      }
+      const totalWeight = available.reduce(function (sum, def) { return sum + def.weight; }, 0);
+      let roll = Math.random() * totalWeight;
+      for (let index = 0; index < available.length; index += 1) {
+        roll -= available[index].weight;
+        if (roll < 0) {
+          return available[index];
+        }
+      }
+      return available[available.length - 1];
+    }
+
+    function showToast(def, message) {
+      toastTitleEl.textContent = def.title;
+      toastTextEl.textContent = message;
+      toastEl.classList.toggle('event-toast--bad', def.mood === 'bad');
+      toastEl.classList.remove('is-visible');
+      void toastEl.offsetWidth; // перезапускаем появление
+      toastEl.classList.add('is-visible');
+
+      if (toastTimerId !== null) {
+        window.clearTimeout(toastTimerId);
+      }
+      toastTimerId = window.setTimeout(hideToast, TOAST_VISIBLE_MS);
+    }
+
+    function hideToast() {
+      toastEl.classList.remove('is-visible');
+      if (toastTimerId !== null) {
+        window.clearTimeout(toastTimerId);
+        toastTimerId = null;
+      }
+    }
+
+    function fireRandomEvent() {
+      eventTimerId = null;
+      scheduleNextEvent.hasFired = true;
+
+      const def = pickEvent();
+      if (!def) {
+        scheduleNextEvent();
+        return;
+      }
+
+      const message = def.run();
+      showToast(def, message);
+      // Запоминаем, какие события уже случались — это нужно достижениям
+      if (def.id && firedEvents.indexOf(def.id) === -1) {
+        firedEvents.push(def.id);
+      }
+      checkAchievements();
+      updateScreen();
+      Sound.playEvent(def.mood === 'bad' ? 'bad' : 'good');
+      scheduleNextEvent();
+    }
+
+    toastCloseEl.addEventListener('click', hideToast);
+
+    // ===== Цена растёт в геометрической прогрессии =====
+    // Первая покупка стоит базовую цену, вторая — базу × 1.15,
+    // третья — базу × 1.15² и так далее. Округляем вверх до целого.
+    function getEngineCost() {
+      return Math.ceil(ENGINE_BASE_COST * Math.pow(PRICE_GROWTH, engineLevel));
+    }
+
+    function getStandCost() {
+      return Math.ceil(STAND_BASE_COST * Math.pow(PRICE_GROWTH, standLevel));
+    }
+
+    function getCritChanceCost() {
+      return Math.ceil(CRIT_CHANCE_BASE_COST * Math.pow(PRICE_GROWTH, critChanceLevel));
+    }
+
+    function getCritPowerCost() {
+      return Math.ceil(CRIT_POWER_BASE_COST * Math.pow(PRICE_GROWTH, critPowerLevel));
+    }
+
+    // Шанс крита в процентах (для показа) и долей (для расчёта)
+    function getCritChancePercent() {
+      return Math.min(CRIT_CHANCE_MAX, critChanceLevel * CRIT_CHANCE_STEP);
+    }
+
+    function getCritMultiplier() {
+      return Math.min(CRIT_POWER_MAX, CRIT_POWER_BASE + critPowerLevel * CRIT_POWER_STEP);
+    }
+
+    // Красиво пишем числа вроде 2,5 вместо 2.5
+    function formatDecimal(value) {
+      return String(Math.round(value * 100) / 100).replace('.', ',');
+    }
+
+    // ===== Показываем на экране актуальные числа =====
+    function updateScreen() {
+      const engineCost = getEngineCost();
+      const standCost = getStandCost();
+      const critChanceCost = getCritChanceCost();
+      const critPowerCost = getCritPowerCost();
+      const clickMultiplier = getMultiplier('click');
+      const launchGain = getLaunchGain();
+      const critChancePercent = getCritChancePercent();
+      const critMultiplier = getCritMultiplier();
+
+      thrustEl.textContent = thrust.toLocaleString('ru-RU');
+      launchPlusEl.textContent = '+' + launchGain;
+      launchButtonEl.setAttribute('aria-label', 'Испытать двигатель: +' + launchGain + ' тяги за пуск');
+      engineEffectEl.textContent = 'Сейчас: +' + thrustPerLaunch + ' за пуск';
+      standEffectEl.textContent = 'Сейчас: +' + thrustPerSecond + ' в секунду';
+
+      // Показатели крита видны только тем, кто уже вложился в точный расчёт
+      critInfoEl.classList.toggle('is-active', critChancePercent > 0);
+      critChanceInfoEl.textContent = critChancePercent + '%';
+      critPowerInfoEl.textContent = '×' + formatDecimal(critMultiplier);
+      critChanceEffectEl.textContent = critChancePercent + '%';
+      critPowerEffectEl.textContent = '×' + formatDecimal(critMultiplier);
+
+      // Кнопка светится, когда событие помогает, и тускнеет, когда мешает.
+      launchButtonEl.classList.toggle('thrust-button--boost', clickMultiplier > 1);
+      launchButtonEl.classList.toggle('thrust-button--drain', clickMultiplier < 1);
+
+      engineCostEl.textContent = engineCost.toLocaleString('ru-RU');
+      standCostEl.textContent = standCost.toLocaleString('ru-RU');
+      buyEngineEl.setAttribute('aria-label', 'Форсировать двигатель за ' + engineCost + ' тяги');
+      buyStandEl.setAttribute('aria-label', 'Построить испытательный стенд за ' + standCost + ' тяги');
+
+      // Улучшения крита упираются в предел — тогда на кнопке честно написано «Максимум»
+      const critChanceCapped = critChancePercent >= CRIT_CHANCE_MAX;
+      const critPowerCapped = critMultiplier >= CRIT_POWER_MAX;
+      critChanceLabelEl.textContent = critChanceCapped ? 'Максимум' : 'Купить за';
+      critChanceCostEl.textContent = critChanceCapped ? '' : critChanceCost.toLocaleString('ru-RU');
+      critPowerLabelEl.textContent = critPowerCapped ? 'Максимум' : 'Купить за';
+      critPowerCostEl.textContent = critPowerCapped ? '' : critPowerCost.toLocaleString('ru-RU');
+      buyCritChanceEl.setAttribute('aria-label', critChanceCapped
+        ? 'Точный расчёт улучшен до предела'
+        : 'Улучшить точный расчёт за ' + critChanceCost + ' тяги');
+      buyCritPowerEl.setAttribute('aria-label', critPowerCapped
+        ? 'Мощный впрыск усилен до предела'
+        : 'Усилить мощный впрыск за ' + critPowerCost + ' тяги');
+
+      // Если тяги не хватает, кнопка становится серой и не нажимается
+      buyEngineEl.disabled = thrust < engineCost;
+      buyStandEl.disabled = thrust < standCost;
+      buyCritChanceEl.disabled = critChanceCapped || thrust < critChanceCost;
+      buyCritPowerEl.disabled = critPowerCapped || thrust < critPowerCost;
+    }
+
+    // =====================================================================
+    //  ИСКРЫ И ОЖИВЛЕНИЕ ПУСКА
+    // =====================================================================
+    let liveSparks = 0;
+    const MAX_LIVE_SPARKS = 70; // Ограничение, чтобы слабый телефон не тормозил
+
+    function emitSparks(count, isCrit) {
+      for (let index = 0; index < count; index += 1) {
+        if (liveSparks >= MAX_LIVE_SPARKS) {
+          return;
+        }
+        const spark = document.createElement('span');
+        spark.className = isCrit ? 'spark spark--crit' : 'spark';
+        // Искры разлетаются вниз и в стороны от сопла.
+        const spread = (Math.random() - 0.5) * 96;
+        const fall = 46 + Math.random() * 54;
+        spark.style.setProperty('--spark-x', spread.toFixed(1) + 'px');
+        spark.style.setProperty('--spark-y', fall.toFixed(1) + 'px');
+        spark.style.animationDelay = (Math.random() * 0.06).toFixed(3) + 's';
+        liveSparks += 1;
+        spark.addEventListener('animationend', function () {
+          liveSparks -= 1;
+          if (spark.parentNode) {
+            spark.parentNode.removeChild(spark);
+          }
+        });
+        rocketEl.appendChild(spark);
+      }
+    }
+
+    let rocketFiringTimer = null;
+    let critFloatTimer = null;
+    let counterBumpTimer = null;
+
+    function animateRocketBurst() {
+      rocketEl.classList.remove('is-firing');
+      void rocketEl.offsetWidth; // перезапускаем анимацию, даже если пуск летит один за другим
+      rocketEl.classList.add('is-firing');
+      if (rocketFiringTimer !== null) {
+        window.clearTimeout(rocketFiringTimer);
+      }
+      rocketFiringTimer = window.setTimeout(function () {
+        rocketEl.classList.remove('is-firing');
+        rocketFiringTimer = null;
+      }, 480);
+    }
+
+    function animateCounterBump() {
+      thrustEl.classList.remove('is-bumped');
+      void thrustEl.offsetWidth;
+      thrustEl.classList.add('is-bumped');
+      if (counterBumpTimer !== null) {
+        window.clearTimeout(counterBumpTimer);
+      }
+      counterBumpTimer = window.setTimeout(function () {
+        thrustEl.classList.remove('is-bumped');
+        counterBumpTimer = null;
+      }, 300);
+    }
+
+    function showCritFloat(critMultiplier) {
+      critFloatEl.textContent = 'Крит ×' + formatDecimal(critMultiplier) + '!';
+      critFloatEl.classList.remove('is-visible');
+      void critFloatEl.offsetWidth;
+      critFloatEl.classList.add('is-visible');
+      if (critFloatTimer !== null) {
+        window.clearTimeout(critFloatTimer);
+      }
+      critFloatTimer = window.setTimeout(function () {
+        critFloatEl.classList.remove('is-visible');
+        critFloatTimer = null;
+      }, 900);
+    }
+
+    // ===== Кнопка звука =====
+    function updateSoundButton() {
+      const isOn = Sound.isEnabled();
+      soundToggleEl.setAttribute('aria-pressed', String(isOn));
+      soundToggleEl.title = isOn ? 'Выключить звук' : 'Включить звук';
+      soundLabelEl.textContent = isOn ? 'Звук вкл' : 'Звук выкл';
+    }
+
+    soundToggleEl.addEventListener('click', function () {
+      Sound.toggle();
+      updateSoundButton();
+    });
+
+    // ===== Один пуск: нажимаем большую красную кнопку =====
+    function launchEngine() {
+      const baseGain = getLaunchGain();
+      const critChance = getCritChancePercent() / 100;
+      // Если шанса крита ещё нет, кубик даже не бросаем.
+      const isCrit = critChance > 0 && Math.random() < critChance;
+      const critMultiplier = getCritMultiplier();
+      const gain = isCrit ? Math.max(1, Math.round(baseGain * critMultiplier)) : baseGain;
+
+      thrust += gain;
+      totalLaunches += 1;
+      if (isCrit) {
+        totalCrits += 1;
+      }
+      thrustEarned += gain;
+      checkAchievements();
+      updateScreen();
+      animateCounterBump();
+      animateRocketBurst();
+      emitSparks(isCrit ? 16 : 7, isCrit);
+
+      if (isCrit) {
+        showCritFloat(critMultiplier);
+        Sound.playCrit();
+      } else {
+        Sound.playLaunch(engineLevel);
+      }
+    }
+
+    // ===== Покупка «Точного расчёта»: растёт шанс крита =====
+    function buyCritChanceUpgrade() {
+      if (getCritChancePercent() >= CRIT_CHANCE_MAX) {
+        return;
+      }
+      const price = getCritChanceCost();
+      if (thrust < price) {
+        return;
+      }
+      thrust -= price;
+      critChanceLevel += 1;
+      totalPurchases += 1;
+      checkAchievements();
+      updateScreen();
+      Sound.playPurchase('engine');
+    }
+
+    // ===== Покупка «Мощного впрыска»: растёт сила крита =====
+    function buyCritPowerUpgrade() {
+      if (getCritMultiplier() >= CRIT_POWER_MAX) {
+        return;
+      }
+      const price = getCritPowerCost();
+      if (thrust < price) {
+        return;
+      }
+      thrust -= price;
+      critPowerLevel += 1;
+      totalPurchases += 1;
+      checkAchievements();
+      updateScreen();
+      Sound.playPurchase('stand');
+    }
+
+    // ===== Покупка улучшения двигателя =====
+    function buyEngineUpgrade() {
+      const price = getEngineCost();
+      if (thrust < price) {
+        return;
+      }
+      thrust -= price;
+      engineLevel += 1;
+      thrustPerLaunch += 1;
+      totalPurchases += 1;
+      checkAchievements();
+      updateScreen();
+      Sound.playPurchase('engine');
+    }
+
+    // ===== Покупка испытательного стенда =====
+    function buyStandUpgrade() {
+      const price = getStandCost();
+      if (thrust < price) {
+        return;
+      }
+      thrust -= price;
+      standLevel += 1;
+      thrustPerSecond += 1;
+      totalPurchases += 1;
+      checkAchievements();
+      updateScreen();
+      Sound.playPurchase('stand');
+    }
+
+    // ===== Кнопки слушают нажатия =====
+    launchButtonEl.addEventListener('click', launchEngine);
+    buyEngineEl.addEventListener('click', buyEngineUpgrade);
+    buyStandEl.addEventListener('click', buyStandUpgrade);
+    buyCritChanceEl.addEventListener('click', buyCritChanceUpgrade);
+    buyCritPowerEl.addEventListener('click', buyCritPowerUpgrade);
+
+    // ===== Испытательный стенд приносит тягу раз в секунду =====
+    window.setInterval(function () {
+      if (thrustPerSecond === 0) {
+        return;
+      }
+      // Эффект события может уменьшить доход вдвое, поэтому копим дробную часть,
+      // а на счёт добавляем только целые единицы тяги.
+      passiveRemainder += thrustPerSecond * getMultiplier('passive');
+      const whole = Math.floor(passiveRemainder);
+      if (whole <= 0) {
+        return;
+      }
+      passiveRemainder -= whole;
+      thrust += whole;
+      thrustEarned += whole;
+      checkAchievements();
+      updateScreen();
+    }, 1000);
+
+    // ===== Раз в 0,2 секунды обновляем плашки эффектов и убираем истёкшие =====
+    window.setInterval(function () {
+      if (activeEffects.length === 0) {
+        return;
+      }
+      const now = Date.now();
+      let expired = false;
+
+      activeEffects.forEach(function (effect) {
+        const secondsLeft = Math.max(0, Math.ceil((effect.endsAt - now) / 1000));
+        effect.timeEl.textContent = secondsLeft + ' с';
+        if (effect.endsAt <= now) {
+          expired = true;
+        }
+      });
+
+      if (expired) {
+        activeEffects.slice().forEach(function (effect) {
+          if (effect.endsAt <= now) {
+            removeEffect(effect);
+          }
+        });
+        updateScreen();
+      }
+    }, 200);
+
+    // =====================================================================
+    //  ДОСТИЖЕНИЯ: список, меню и разовые награды
+    // =====================================================================
+    const ACH_REWARD_SHARE = 0.25; // Награда — четверть дохода за минуту
+
+    let totalLaunches = 0;      // Сколько всего было пусков
+    let totalCrits = 0;         // Сколько пусков оказались критами
+    let totalPurchases = 0;     // Сколько всего было покупок в бюро
+    let thrustEarned = 0;       // Сколько тяги игрок заработал за всю игру
+    let secretStarFound = false; // Нашёл ли игрок особенную звезду
+    const firedEvents = [];     // Какие случайные события уже случались
+    const openedAchievements = []; // Какие достижения уже открыты
+    const claimedAchievements = []; // За какие достижения награда уже забрана
+
+    const achToggleEl = document.getElementById('ach-toggle');
+    const achCountEl = document.getElementById('ach-count');
+    const achModalEl = document.getElementById('ach-modal');
+    const achListEl = document.getElementById('ach-list');
+    const achSummaryEl = document.getElementById('ach-summary');
+    const achCloseEl = document.getElementById('ach-close');
+    const achTabEls = Array.prototype.slice.call(document.querySelectorAll('.ach-tab'));
+    const achResetFootEl = document.getElementById('ach-foot');
+    let resetButtonEl = null; // создаётся в renderResetButton()
+    const secretStarEl = document.getElementById('secret-star');
+
+    // Награда привязана к текущему доходу игрока: четверть дохода за минуту,
+    // но не меньше 25 тяги — чтобы награда была заметной даже в начале игры.
+    function getAchievementReward() {
+      return Math.max(25, Math.round(getIncomePerSecond() * 60 * ACH_REWARD_SHARE));
+    }
+
+    const ACHIEVEMENTS = [
+      {
+        id: 'first-launch',
+        name: 'Поехали!',
+        text: 'Провести первый пуск двигателя.',
+        check: function () { return totalLaunches >= 1; }
+      },
+      {
+        id: 'launches-50',
+        name: 'Испытатель',
+        text: 'Провести 50 пусков.',
+        check: function () { return totalLaunches >= 50; }
+      },
+      {
+        id: 'launches-250',
+        name: 'Полёт нормальный',
+        text: 'Провести 250 пусков.',
+        check: function () { return totalLaunches >= 250; }
+      },
+      {
+        id: 'launches-1000',
+        name: 'Космодром не спит',
+        text: 'Провести 1000 пусков.',
+        check: function () { return totalLaunches >= 1000; }
+      },
+      {
+        id: 'thrust-1000',
+        name: 'Тяга растёт',
+        text: 'Накопить 1 000 тяги.',
+        check: function () { return thrust >= 1000; }
+      },
+      {
+        id: 'thrust-50000',
+        name: 'К звёздам!',
+        text: 'Накопить 50 000 тяги.',
+        check: function () { return thrust >= 50000; }
+      },
+      {
+        id: 'engine-10',
+        name: 'Форсаж',
+        text: 'Форсировать двигатель 10 раз.',
+        check: function () { return engineLevel >= 10; }
+      },
+      {
+        id: 'stand-5',
+        name: 'Стендовая база',
+        text: 'Построить 5 испытательных стендов.',
+        check: function () { return standLevel >= 5; }
+      },
+      {
+        id: 'stand-10',
+        name: 'Конвейер',
+        text: 'Построить 10 испытательных стендов.',
+        check: function () { return standLevel >= 10; }
+      },
+      {
+        id: 'passive-10',
+        name: 'Программа на ходу',
+        text: 'Довести доход до 10 тяги в секунду.',
+        check: function () { return thrustPerSecond >= 10; }
+      },
+      {
+        id: 'passive-100',
+        name: 'План выполнен',
+        text: 'Довести доход до 100 тяги в секунду.',
+        check: function () { return thrustPerSecond >= 100; }
+      },
+      {
+        id: 'crit-chance-max',
+        name: 'Снайпер',
+        text: 'Довести шанс крита до 60%.',
+        check: function () { return getCritChancePercent() >= CRIT_CHANCE_MAX; }
+      },
+      {
+        id: 'crit-power-max',
+        name: 'Максимальный впрыск',
+        text: 'Довести крит до ×8.',
+        check: function () { return getCritMultiplier() >= CRIT_POWER_MAX; }
+      },
+      {
+        id: 'crit-first',
+        name: 'Первый крит',
+        text: 'Поймать первый крит.',
+        check: function () { return totalCrits >= 1; }
+      },
+      {
+        id: 'crit-100',
+        name: 'Удачное совпадение',
+        text: 'Поймать 100 критов.',
+        check: function () { return totalCrits >= 100; }
+      },
+      {
+        id: 'events-6',
+        name: 'Служба контроля',
+        text: 'Пережить 6 разных случайных событий.',
+        check: function () { return firedEvents.length >= 6; }
+      },
+      {
+        id: 'secret-star',
+        name: 'Особая звезда',
+        text: 'Найти на небе звезду, которая светит ярче остальных.',
+        secret: true,
+        check: function () { return secretStarFound; }
+      },
+      {
+        id: 'secret-clicker',
+        name: 'Заслуженный отдых',
+        text: 'Наработать 1 000 000 тяги за всё время.',
+        secret: true,
+        check: function () { return thrustEarned >= 1000000; }
+      }
+    ];
+
+    // Доход игрока: стенды плюс то, что даёт один пуск.
+    function getIncomePerSecond() {
+      return thrustPerSecond + getLaunchGain();
+    }
+
+    // ===== Открываем достижение и показываем плашку на главном экране =====
+    // Награда сама не начисляется: её забирают кнопкой в меню достижений.
+    function openAchievement(def, announce) {
+      if (openedAchievements.indexOf(def.id) !== -1) {
+        return;
+      }
+      openedAchievements.push(def.id);
+      Sound.playAchievement();
+      achToggleEl.classList.remove('is-flashing');
+      void achToggleEl.offsetWidth;
+      achToggleEl.classList.add('is-flashing');
+      if (announce !== false) {
+        showAchievementToast(def);
+      }
+      updateScreen();
+      if (!achModalEl.hidden) {
+        renderAchievements();
+      }
+    }
+
+    // ===== Проверяем все условия. Вызывается после каждого действия =====
+    function checkAchievements(announce) {
+      ACHIEVEMENTS.forEach(function (def) {
+        if (openedAchievements.indexOf(def.id) === -1 && def.check()) {
+          openAchievement(def, announce);
+        }
+      });
+      updateAchievementButton();
+    }
+
+    function updateAchievementButton() {
+      const waiting = getWaitingRewards();
+      achCountEl.textContent = openedAchievements.length + '/' + ACHIEVEMENTS.length;
+      achToggleEl.classList.toggle('is-waiting', waiting > 0);
+      achToggleEl.title = 'Достижения: открыто ' + openedAchievements.length + ' из ' + ACHIEVEMENTS.length +
+        (waiting > 0 ? ', наград ждёт: ' + waiting : '');
+    }
+
+    // Сколько наград открыто, но ещё не забрано
+    function getWaitingRewards() {
+      return openedAchievements.filter(function (id) {
+        return claimedAchievements.indexOf(id) === -1;
+      }).length;
+    }
+
+    // ===== Забираем награду за достижение вручную =====
+    function claimAchievement(def) {
+      if (openedAchievements.indexOf(def.id) === -1 || claimedAchievements.indexOf(def.id) !== -1) {
+        return;
+      }
+      claimedAchievements.push(def.id);
+      const reward = getAchievementReward();
+      thrust += reward;
+      thrustEarned += reward;
+      Sound.playPurchase('stand');
+      updateScreen();
+      updateAchievementButton();
+      renderAchievements();
+    }
+
+    // ===== Меню достижений: три раздела =====
+    let activeAchTab = 'open';
+
+    function getAchievementsForTab(tab) {
+      const isOpen = function (def) { return openedAchievements.indexOf(def.id) !== -1; };
+      if (tab === 'open') {
+        return ACHIEVEMENTS.filter(isOpen);
+      }
+      if (tab === 'closed') {
+        return ACHIEVEMENTS.filter(function (def) { return !isOpen(def) && !def.secret; });
+      }
+      return ACHIEVEMENTS.filter(function (def) { return !isOpen(def) && def.secret; });
+    }
+
+    function buildAchievementItem(def, isOpen) {
+      const item = document.createElement('li');
+      item.className = 'ach-item';
+      if (isOpen) {
+        item.classList.add('ach-item--open');
+      }
+      if (def.secret) {
+        item.classList.add('ach-item--secret');
+      }
+
+      const badge = document.createElement('span');
+      badge.className = 'ach-item__badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = isOpen ? '★' : '☆';
+
+      const body = document.createElement('div');
+      const name = document.createElement('p');
+      name.className = 'ach-item__name';
+      // У закрытых секретных достижений вместо названия стоит «???»
+      name.textContent = (def.secret && !isOpen) ? '???' : def.name;
+
+      const text = document.createElement('p');
+      text.className = 'ach-item__text';
+      text.textContent = (def.secret && !isOpen) ? 'Секретное достижение. Пока не открыто.' : def.text;
+
+      body.appendChild(name);
+      body.appendChild(text);
+
+      if (isOpen) {
+        const reward = document.createElement('p');
+        reward.className = 'ach-item__reward';
+        if (claimedAchievements.indexOf(def.id) !== -1) {
+          reward.textContent = 'Награда забрана';
+        } else {
+          reward.classList.add('ach-item__reward--waiting');
+          reward.textContent = 'Награда ждёт: +' + getAchievementReward().toLocaleString('ru-RU') + ' тяги';
+
+          const claimButton = document.createElement('button');
+          claimButton.className = 'ach-item__claim';
+          claimButton.type = 'button';
+          claimButton.textContent = 'Забрать награду';
+          claimButton.setAttribute('aria-label', 'Забрать награду за достижение «' + def.name + '»');
+          claimButton.addEventListener('click', function () {
+            claimAchievement(def);
+          });
+          body.appendChild(claimButton);
+        }
+        body.appendChild(reward);
+      }
+
+      item.appendChild(badge);
+      item.appendChild(body);
+      return item;
+    }
+
+    function renderAchievements() {
+      const list = getAchievementsForTab(activeAchTab);
+      achListEl.innerHTML = '';
+
+      if (list.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'ach-empty';
+        if (activeAchTab === 'open') {
+          empty.textContent = 'Пока ничего не открыто. Начни с первого пуска!';
+        } else if (activeAchTab === 'closed') {
+          empty.textContent = 'Все обычные достижения уже открыты. Остались только секретные.';
+        } else {
+          empty.textContent = 'Все секреты найдены. Отличная работа!';
+        }
+        achListEl.appendChild(empty);
+      } else {
+        list.forEach(function (def) {
+          achListEl.appendChild(buildAchievementItem(def, openedAchievements.indexOf(def.id) !== -1));
+        });
+      }
+
+      achSummaryEl.textContent = 'Открыто ' + openedAchievements.length + ' из ' + ACHIEVEMENTS.length;
+    }
+
+    function setAchTab(tab) {
+      activeAchTab = tab;
+      achTabEls.forEach(function (tabEl) {
+        const isActive = tabEl.dataset.tab === tab;
+        tabEl.classList.toggle('is-active', isActive);
+        tabEl.setAttribute('aria-selected', String(isActive));
+      });
+      renderAchievements();
+    }
+
+    function openAchievementsMenu() {
+      achModalEl.hidden = false;
+      renderAchievements();
+      achCloseEl.focus();
+    }
+
+    function closeAchievementsMenu() {
+      achModalEl.hidden = true;
+      achToggleEl.focus();
+    }
+
+    achToggleEl.addEventListener('click', openAchievementsMenu);
+    achCloseEl.addEventListener('click', closeAchievementsMenu);
+
+    achModalEl.addEventListener('click', function (event) {
+      // Щелчок мимо карточки закрывает окно
+      if (event.target === achModalEl) {
+        closeAchievementsMenu();
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !achModalEl.hidden) {
+        closeAchievementsMenu();
+      }
+    });
+
+    achTabEls.forEach(function (tabEl) {
+      tabEl.addEventListener('click', function () {
+        setAchTab(tabEl.dataset.tab);
+      });
+    });
+
+    // ===== Пасхалка: нажимаем на особенную звезду =====
+    secretStarEl.addEventListener('click', function () {
+      secretStarFound = true;
+      secretStarEl.classList.add('is-found');
+      checkAchievements();
+    });
+
+    // ===== Плашка о новом достижении на главном экране =====
+    // Показывается той же плашкой, что и случайные события, но в золотом цвете.
+    function showAchievementToast(def) {
+      toastTitleEl.textContent = 'Новое достижение: ' + def.name;
+      toastTextEl.textContent = def.text + ' Награду можно забрать в меню достижений.';
+      toastEl.classList.remove('event-toast--bad');
+      toastEl.classList.add('event-toast--achievement');
+      toastEl.classList.remove('is-visible');
+      void toastEl.offsetWidth; // перезапускаем появление
+      toastEl.classList.add('is-visible');
+
+      if (toastTimerId !== null) {
+        window.clearTimeout(toastTimerId);
+      }
+      toastTimerId = window.setTimeout(hideToast, TOAST_VISIBLE_MS);
+    }
+
+    // Пока игра идёт, раз в 0,5 секунды проверяем условия достижений
+    window.setInterval(checkAchievements, 500);
+
+    // =====================================================================
+    //  СОХРАНЕНИЕ ПРОГРЕССА
+    //  Игра запоминает состояние в памяти браузера (localStorage). Если браузер
+    //  запрещает запись, игра просто работает без сохранения — без ошибок.
+    // =====================================================================
+    const SAVE_KEY = 'k-zvezdam-save';
+    const SAVE_VERSION = 1;      // Меняем, если формат сохранения станет другим
+    const SAVE_EVERY_MS = 5000;  // Как часто записываем прогресс
+
+    let saveAvailable = true;    // Получилось ли воспользоваться памятью браузера
+
+    // ===== Собираем состояние игры в простой объект =====
+    function buildSaveData() {
+      return {
+        version: SAVE_VERSION,
+        thrust: thrust,
+        engineLevel: engineLevel,
+        standLevel: standLevel,
+        critChanceLevel: critChanceLevel,
+        critPowerLevel: critPowerLevel,
+        totalLaunches: totalLaunches,
+        totalCrits: totalCrits,
+        totalPurchases: totalPurchases,
+        thrustEarned: thrustEarned,
+        secretStarFound: secretStarFound,
+        firedEvents: firedEvents.slice(),
+        openedAchievements: openedAchievements.slice(),
+        claimedAchievements: claimedAchievements.slice(),
+        savedAt: Date.now()
+      };
+    }
+
+    function saveProgress() {
+      if (!saveAvailable) {
+        return;
+      }
+      try {
+        window.localStorage.setItem(SAVE_KEY, JSON.stringify(buildSaveData()));
+      } catch (error) {
+        // Память недоступна или переполнена — дальше играем без сохранения
+        saveAvailable = false;
+      }
+    }
+
+    // ===== Берём из сохранения только разумные числа =====
+    function pickNumber(value, fallback, min, max) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) {
+        return fallback;
+      }
+      return Math.min(max, Math.max(min, number));
+    }
+
+    function pickIds(value, allowed) {
+      if (!Array.isArray(value)) {
+        return [];
+      }
+      return value.filter(function (id) {
+        return typeof id === 'string' && allowed.indexOf(id) !== -1;
+      });
+    }
+
+    // ===== Читаем сохранение при запуске игры =====
+    function loadProgress() {
+      let raw = null;
+      try {
+        raw = window.localStorage.getItem(SAVE_KEY);
+      } catch (error) {
+        saveAvailable = false;
+        return;
+      }
+      if (!raw) {
+        return;
+      }
+
+      let data = null;
+      try {
+        data = JSON.parse(raw);
+      } catch (error) {
+        data = null; // Испорченное сохранение просто пропускаем
+      }
+      if (!data || typeof data !== 'object' || data.version !== SAVE_VERSION) {
+        return;
+      }
+
+      const achievementIds = ACHIEVEMENTS.map(function (def) { return def.id; });
+      const eventIds = EVENT_DEFS.map(function (def) { return def.id; });
+
+      thrust = pickNumber(data.thrust, 0, 0, 1e15);
+      engineLevel = Math.floor(pickNumber(data.engineLevel, 0, 0, 1e6));
+      standLevel = Math.floor(pickNumber(data.standLevel, 0, 0, 1e6));
+      critChanceLevel = Math.floor(pickNumber(data.critChanceLevel, 0, 0, 1e6));
+      critPowerLevel = Math.floor(pickNumber(data.critPowerLevel, 0, 0, 1e6));
+      totalLaunches = Math.floor(pickNumber(data.totalLaunches, 0, 0, 1e12));
+      totalCrits = Math.floor(pickNumber(data.totalCrits, 0, 0, 1e12));
+      totalPurchases = Math.floor(pickNumber(data.totalPurchases, 0, 0, 1e12));
+      thrustEarned = pickNumber(data.thrustEarned, 0, 0, 1e15);
+      secretStarFound = data.secretStarFound === true;
+
+      // Уровни улучшений важнее сохранённых значений — считаем их заново
+      thrustPerLaunch = 1 + engineLevel;
+      thrustPerSecond = standLevel;
+
+      pickIds(data.firedEvents, eventIds).forEach(function (id) { firedEvents.push(id); });
+      pickIds(data.openedAchievements, achievementIds).forEach(function (id) { openedAchievements.push(id); });
+      pickIds(data.claimedAchievements, achievementIds).forEach(function (id) { claimedAchievements.push(id); });
+
+      if (secretStarFound) {
+        secretStarEl.classList.add('is-found');
+      }
+    }
+
+    // ===== Полный сброс: чистим память и начинаем игру заново =====
+    // Спрашиваем подтверждение прямо в окне достижений: диалог браузера и
+    // перезагрузка страницы на телефоне ведут себя по-разному, а так надёжнее.
+    function resetGameState() {
+      thrust = 0;
+      engineLevel = 0;
+      standLevel = 0;
+      critChanceLevel = 0;
+      critPowerLevel = 0;
+      thrustPerLaunch = 1;
+      thrustPerSecond = 0;
+      passiveRemainder = 0;
+      totalLaunches = 0;
+      totalCrits = 0;
+      totalPurchases = 0;
+      thrustEarned = 0;
+      secretStarFound = false;
+      firedEvents.length = 0;
+      openedAchievements.length = 0;
+      claimedAchievements.length = 0;
+      secretStarEl.classList.remove('is-found');
+      achToggleEl.classList.remove('is-waiting', 'is-flashing');
+    }
+
+    function resetProgress() {
+      try {
+        window.localStorage.removeItem(SAVE_KEY);
+      } catch (error) {
+        // Память недоступна — сбрасываем хотя бы текущую игру
+      }
+      resetGameState();
+      activeEffects.slice().forEach(removeEffect);
+      updateScreen();
+      updateAchievementButton();
+      renderAchievements();
+      showToast({ title: 'Прогресс сброшен', mood: 'good' }, 'Программа начинается заново: тяга, улучшения и достижения с нуля.');
+    }
+
+    // Кнопка «Сбросить прогресс» превращается в вопрос с двумя кнопками
+    function showResetConfirm() {
+      achResetFootEl.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = 'ach-reset-box';
+
+      const question = document.createElement('p');
+      question.className = 'ach-reset-box__text';
+      question.textContent = 'Сбросить весь прогресс? Тяга, улучшения и достижения начнутся заново.';
+
+      const confirmButton = document.createElement('button');
+      confirmButton.type = 'button';
+      confirmButton.className = 'ach-reset ach-reset--confirm';
+      confirmButton.textContent = 'Да, сбросить';
+      confirmButton.addEventListener('click', function () {
+        resetProgress();
+        closeAchievementsMenu();
+      });
+
+      const cancelButton = document.createElement('button');
+      cancelButton.type = 'button';
+      cancelButton.className = 'ach-reset ach-reset--cancel';
+      cancelButton.textContent = 'Отмена';
+      cancelButton.addEventListener('click', renderResetButton);
+
+      box.appendChild(question);
+      box.appendChild(confirmButton);
+      box.appendChild(cancelButton);
+      achResetFootEl.appendChild(box);
+      confirmButton.focus();
+    }
+
+    // Обычное состояние низа окна: одна кнопка сброса
+    function renderResetButton() {
+      achResetFootEl.innerHTML = '';
+      resetButtonEl = document.createElement('button');
+      resetButtonEl.type = 'button';
+      resetButtonEl.id = 'reset-progress';
+      resetButtonEl.className = 'ach-reset';
+      resetButtonEl.textContent = 'Сбросить прогресс';
+      resetButtonEl.addEventListener('click', showResetConfirm);
+      achResetFootEl.appendChild(resetButtonEl);
+    }
+
+    renderResetButton();
+
+    // Пишем прогресс по таймеру, при уходе со страницы и при сворачивании игры
+    window.setInterval(saveProgress, SAVE_EVERY_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        saveProgress();
+      }
+    });
+    window.addEventListener('pagehide', saveProgress);
+
+    // Показываем начальное состояние при открытии игры
+    loadProgress();
+    updateScreen();
+    updateSoundButton();
+    updateAchievementButton();
+    checkAchievements(false); // уже выполненные условия открываем без плашки
+    scheduleNextEvent();
+
+    // ===== Офлайн-режим для установленного приложения =====
+    // Если игра открыта с сервера (или из установленного приложения),
+    // запоминаем файлы, чтобы игра работала без интернета.
+    // При открытии двойным щелчком (file://) это не поддерживается — просто пропускаем.
+    if ('serviceWorker' in navigator && window.location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {
+          // Без офлайн-кэша игра всё равно работает
+        });
+      });
+    }
+  </script>
+</body>
+</html>
